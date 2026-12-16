@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All financial math lives in `src/lib/finance.ts` as pure functions covered by `src/test/finance.test.ts`; UI and AI code call it and never recompute metrics. Why: numbers must be tested and identical everywhere.
+- Computed metrics are never stored; the database keeps only the inputs a user entered. Why: avoids stale results when formulas change.
+- Property and profile reads/writes go through `requireSupabaseAuth` server functions in `src/lib/*.functions.ts` with zod schemas from `src/lib/property-schema.ts`. Why: validation and plan limits are enforced on the server.
+- Signed-in pages live under `src/routes/_authenticated/`; its `route.tsx` holds the app shell and navigation.
+- Colors, fonts and shadows are tokens in `src/styles.css` (navy, emerald); the Google sign-in button is the only place with hard-coded brand colors.
