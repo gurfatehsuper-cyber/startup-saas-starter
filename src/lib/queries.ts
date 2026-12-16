@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
+import { listAssistantMessages } from "./assistant.functions";
 import { getBilling } from "./billing.functions";
 import { getProfile } from "./profile.functions";
 import { getProperty, listProperties } from "./properties.functions";
@@ -30,3 +31,9 @@ export const billingQuery = queryOptions({
   queryKey: ["billing"],
   queryFn: () => getBilling(),
 });
+
+export const assistantMessagesQuery = (propertyId: string) =>
+  queryOptions({
+    queryKey: ["assistant", propertyId],
+    queryFn: () => listAssistantMessages({ data: { propertyId } }),
+  });

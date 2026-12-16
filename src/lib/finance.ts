@@ -244,15 +244,36 @@ export const NO_ADJUSTMENTS: ScenarioAdjustments = {
 export const SCENARIO_PRESETS: { label: string; adjustments: ScenarioAdjustments }[] = [
   {
     label: "Optimistic",
-    adjustments: { rentChangePct: 5, priceChangePct: 0, interestRateDelta: -0.5, vacancyDelta: -2, expenseChangePct: -5, downPaymentDelta: 0 },
+    adjustments: {
+      rentChangePct: 5,
+      priceChangePct: 0,
+      interestRateDelta: -0.5,
+      vacancyDelta: -2,
+      expenseChangePct: -5,
+      downPaymentDelta: 0,
+    },
   },
   {
     label: "Conservative",
-    adjustments: { rentChangePct: -5, priceChangePct: 0, interestRateDelta: 0.5, vacancyDelta: 3, expenseChangePct: 10, downPaymentDelta: 0 },
+    adjustments: {
+      rentChangePct: -5,
+      priceChangePct: 0,
+      interestRateDelta: 0.5,
+      vacancyDelta: 3,
+      expenseChangePct: 10,
+      downPaymentDelta: 0,
+    },
   },
   {
     label: "Stress test",
-    adjustments: { rentChangePct: -10, priceChangePct: 0, interestRateDelta: 1, vacancyDelta: 5, expenseChangePct: 20, downPaymentDelta: 0 },
+    adjustments: {
+      rentChangePct: -10,
+      priceChangePct: 0,
+      interestRateDelta: 1,
+      vacancyDelta: 5,
+      expenseChangePct: 20,
+      downPaymentDelta: 0,
+    },
   },
 ];
 
@@ -342,33 +363,88 @@ export function portfolioTotals(items: PropertyInputs[]): PortfolioTotals {
 
 export interface ProjectionYear {
   year: number;
+  /** Rent after vacancy, with any annual rent growth applied. */
+  effectiveGrossIncome: number;
+  /** Tax, insurance, maintenance, management and HOA for the year. */
+  operatingExpenses: number;
+  noi: number;
+  /** Mortgage payments made during the year; zero after the loan is paid off. */
+  debtService: number;
   /** Cash flow in that year: NOI less that year's mortgage payments. */
   annualCashFlow: number;
   cumulativeCashFlow: number;
+  /** Estimated value with the chosen annual appreciation applied. */
+  propertyValue: number;
   /** Loan balance at the end of the year. */
   loanBalance: number;
-  /** Purchase price less the loan balance at the end of the year. */
+  /** Property value less the loan balance at the end of the year. */
   equity: number;
 }
 
+export interface ProjectionAssumptions {
+  /** Compound annual change in rent; year 1 uses the entered rent. */
+  rentGrowthPct: number;
+  /** Compound annual change in tax, insurance, maintenance and HOA. */
+  expenseGrowthPct: number;
+  /** Compound annual change in property value; year 1 uses the purchase price. */
+  propertyValueGrowthPct: number;
+}
+
+export const FLAT_PROJECTION: ProjectionAssumptions = {
+  rentGrowthPct: 0,
+  expenseGrowthPct: 0,
+  propertyValueGrowthPct: 0,
+};
+
 /**
- * Year-by-year outlook that assumes rent, costs and the property's value stay
- * exactly as entered. Only the loan changes: it is paid down, and once it is
- * paid off the mortgage payment stops.
+ * Year-by-year outlook. Year 1 uses the entered numbers; growth compounds from
+ * year 2. The original loan amortizes and its payment stops once it is paid off.
+ * With FLAT_PROJECTION this is arithmetic on the entries, not a growth forecast.
  */
-export function projectYears(raw: PropertyInputs, years = 10): ProjectionYear[] {
-  const m = calculateMetrics(raw);
+export function projectYears(
+  raw: PropertyInputs,
+  years = 10,
+  assumptions: ProjectionAssumptions = FLAT_PROJECTION,
+): ProjectionYear[] {
+  const base = calculateMetrics(raw);
   const price = nonNeg(raw.purchasePrice);
-  const schedule = amortizationSchedule(m.loanAmount, raw.interestRate, raw.loanTermYears);
+  const schedule = amortizationSchedule(base.loanAmount, raw.interestRate, raw.loanTermYears);
   const out: ProjectionYear[] = [];
   let cumulative = 0;
+  const factor = (rate: number, year: number) => {
+    const safeRate = Number.isFinite(rate) ? Math.max(-100, rate) : 0;
+    return Math.pow(1 + safeRate / 100, year - 1);
+  };
   for (let year = 1; year <= years; year++) {
+    const rentFactor = factor(assumptions.rentGrowthPct, year);
+    const expenseFactor = factor(assumptions.expenseGrowthPct, year);
+    const valueFactor = factor(assumptions.propertyValueGrowthPct, year);
+    const yearly = calculateMetrics({
+      ...raw,
+      monthlyRent: nonNeg(raw.monthlyRent) * rentFactor,
+      annualPropertyTax: nonNeg(raw.annualPropertyTax) * expenseFactor,
+      annualInsurance: nonNeg(raw.annualInsurance) * expenseFactor,
+      monthlyMaintenance: nonNeg(raw.monthlyMaintenance) * expenseFactor,
+      monthlyHoa: nonNeg(raw.monthlyHoa) * expenseFactor,
+    });
     const loanYear = schedule[year - 1];
     const debtService = loanYear ? loanYear.principalPaid + loanYear.interestPaid : 0;
     const loanBalance = loanYear ? loanYear.balance : 0;
-    const annualCashFlow = m.noi - debtService;
+    const propertyValue = price * valueFactor;
+    const annualCashFlow = yearly.noi - debtService;
     cumulative += annualCashFlow;
-    out.push({ year, annualCashFlow, cumulativeCashFlow: cumulative, loanBalance, equity: price - loanBalance });
+    out.push({
+      year,
+      effectiveGrossIncome: yearly.effectiveGrossIncome,
+      operatingExpenses: yearly.annualOperatingExpenses,
+      noi: yearly.noi,
+      debtService,
+      annualCashFlow,
+      cumulativeCashFlow: cumulative,
+      propertyValue,
+      loanBalance,
+      equity: propertyValue - loanBalance,
+    });
   }
   return out;
 }

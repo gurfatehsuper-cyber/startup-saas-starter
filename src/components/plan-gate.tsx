@@ -12,21 +12,36 @@ const FEATURE_NAME: Record<Feature, string> = {
   comparison: "Property comparison",
   scenarios: "Scenario analysis",
   portfolio: "Portfolio analytics",
+  aiAssistant: "Advanced AI assistant",
+  exports: "PDF report exports",
+  advancedModeling: "Advanced financial modeling",
 };
 
 /** Shows the page when the plan includes it, otherwise explains which plan does. */
-export function PlanGate({ feature, children }: { feature: Feature; children: ReactNode }) {
+export function PlanGate({
+  feature,
+  children,
+  compact = false,
+}: {
+  feature: Feature;
+  children: ReactNode;
+  compact?: boolean;
+}) {
   const { data: billing } = useSuspenseQuery(billingQuery);
   if (canUse(billing.plan, feature)) return <>{children}</>;
   const plan = requiredPlan(feature);
+  const Heading = compact ? "h2" : "h1";
   return (
     <div className="animate-rise mx-auto max-w-lg rounded-2xl border border-border bg-card p-8 text-center shadow-card">
       <span className="mx-auto grid size-12 place-items-center rounded-full bg-emerald-soft text-accent-foreground">
         <Lock className="size-5" />
       </span>
-      <h1 className="mt-5 text-2xl font-semibold">{FEATURE_NAME[feature]} is on the {PLAN_LABEL[plan]} plan</h1>
+      <Heading className="mt-5 text-2xl font-semibold">
+        {FEATURE_NAME[feature]} is on the {PLAN_LABEL[plan]} plan
+      </Heading>
       <p className="mt-2 text-sm text-muted-foreground">
-        You're on {PLAN_LABEL[billing.plan]}. Upgrade to {PLAN_LABEL[plan]} for ${PLAN_MONTHLY_PRICE[plan]}/month to use it.
+        You're on {PLAN_LABEL[billing.plan]}. Upgrade to {PLAN_LABEL[plan]} for $
+        {PLAN_MONTHLY_PRICE[plan]}/month to use it.
       </p>
       <Button asChild className="mt-6 bg-emerald text-emerald-foreground hover:bg-emerald/90">
         <Link to="/settings">See plans</Link>

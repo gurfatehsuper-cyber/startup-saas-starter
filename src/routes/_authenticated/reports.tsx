@@ -8,10 +8,22 @@ import { toast } from "sonner";
 import { EmptyProperties } from "@/components/empty-properties";
 import { PlanGate } from "@/components/plan-gate";
 import { PageError, PageNotFound } from "@/components/page-states";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { ReportDownloadButton } from "@/components/report-download";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { calculateMetrics, projectYears } from "@/lib/finance";
 import { money, percent } from "@/lib/format";
 import { appHead } from "@/lib/head";
@@ -22,7 +34,11 @@ import { deleteReport, generateReport } from "@/lib/reports.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/reports")({
-  head: () => appHead("AI Reports", "AI-written commentary on your saved properties, based only on your own numbers."),
+  head: () =>
+    appHead(
+      "AI Reports",
+      "AI-written commentary on your saved properties, based only on your own numbers.",
+    ),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(propertiesQuery),
@@ -69,12 +85,15 @@ function Reports() {
     <div className="animate-rise">
       <h1 className="text-3xl font-semibold">AI Reports</h1>
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-        A buy or pass assessment, the risks and a 10-year outlook for a saved property. The AI only sees the numbers
-        you entered, and every figure is calculated by EstateIQ, not by the AI.
+        A buy or pass assessment, the risks and a 10-year outlook for a saved property. The AI only
+        sees the numbers you entered, and every figure is calculated by EstateIQ, not by the AI.
       </p>
 
       {properties.length === 0 ? (
-        <EmptyProperties title="Save a property first" text="AI reports are written about properties you've saved from the analyzer." />
+        <EmptyProperties
+          title="Save a property first"
+          text="AI reports are written about properties you've saved from the analyzer."
+        />
       ) : (
         <>
           <div className="mt-8 rounded-xl border border-border bg-card p-5 shadow-card">
@@ -122,16 +141,33 @@ function Reports() {
             Your reports <span className="text-muted-foreground">({reports.length})</span>
           </h2>
           {reports.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">No reports yet. Choose a property above and write your first one.</p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              No reports yet. Choose a property above and write your first one.
+            </p>
           ) : (
-            <Accordion type="single" collapsible value={open} onValueChange={setOpen} className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
+            <Accordion
+              type="single"
+              collapsible
+              value={open}
+              onValueChange={setOpen}
+              className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3"
+            >
               {reports.map((r) => (
-                <AccordionItem key={r.id} value={r.id} className="rounded-xl border border-border bg-card px-5 shadow-card">
+                <AccordionItem
+                  key={r.id}
+                  value={r.id}
+                  className="rounded-xl border border-border bg-card px-5 shadow-card"
+                >
                   <AccordionTrigger className="min-w-0 gap-4 hover:no-underline">
                     <span className="min-w-0 flex-1 text-left">
                       <span className="block truncate font-medium">{r.propertyName}</span>
                       <span className="block truncate text-sm font-normal text-muted-foreground">
-                        {new Date(r.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })} · {r.content.headline}
+                        {new Date(r.createdAt).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}{" "}
+                        · {r.content.headline}
                       </span>
                     </span>
                   </AccordionTrigger>
@@ -189,21 +225,29 @@ function ReportBody({ report }: { report: AiReport }) {
         <section aria-label="Assessment" className="rounded-lg border border-border p-4">
           <p className="flex flex-wrap items-center gap-3 text-sm font-semibold">
             Assessment
-            <span className={cn("rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide", verdict.className)}>
+            <span
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide",
+                verdict.className,
+              )}
+            >
               {verdict.label}
             </span>
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-foreground/85">{content.verdictReasoning}</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/85">
+            {content.verdictReasoning}
+          </p>
           <p className="mt-2 text-xs text-muted-foreground">
-            An AI opinion based only on the numbers you entered. It knows nothing about the location, condition or market.
+            An AI opinion based only on the numbers you entered. It knows nothing about the
+            location, condition or market.
           </p>
         </section>
       )}
 
       {zeros.length > 0 && (
         <p role="note" className="rounded-lg bg-secondary p-3 text-sm">
-          <span className="font-semibold">Left at zero when this was written:</span> {zeros.join(", ")}. If these have a
-          real cost, the returns below are overstated.
+          <span className="font-semibold">Left at zero when this was written:</span>{" "}
+          {zeros.join(", ")}. If these have a real cost, the returns below are overstated.
         </p>
       )}
 
@@ -215,39 +259,64 @@ function ReportBody({ report }: { report: AiReport }) {
               <dt className="text-xs text-muted-foreground">{f.label}</dt>
               <dd className="mt-1">
                 <span className="tabular block text-lg font-semibold">{f.value}</span>
-                {f.note && <span className="mt-1 block text-sm leading-relaxed text-foreground/85">{f.note}</span>}
+                {f.note && (
+                  <span className="mt-1 block text-sm leading-relaxed text-foreground/85">
+                    {f.note}
+                  </span>
+                )}
               </dd>
             </div>
           ))}
         </dl>
         <p className="mt-2 text-xs text-muted-foreground">
-          Purchase price {money(report.inputs.purchasePrice)}. Calculated by EstateIQ from the numbers saved when this
-          report was written.
+          Purchase price {money(report.inputs.purchasePrice)}. Calculated by EstateIQ from the
+          numbers saved when this report was written.
         </p>
       </section>
 
       <section>
         <h4 className="text-sm font-semibold">10-year outlook</h4>
         {content.projectionNote && (
-          <p className="mt-2 text-sm leading-relaxed text-foreground/85">{content.projectionNote}</p>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/85">
+            {content.projectionNote}
+          </p>
         )}
         <div className="mt-3 overflow-x-auto rounded-lg border border-border">
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-muted-foreground">
-                <th scope="col" className="p-3 font-medium">Year</th>
-                <th scope="col" className="p-3 font-medium">Cash flow that year</th>
-                <th scope="col" className="p-3 font-medium">Cash flow so far</th>
-                <th scope="col" className="p-3 font-medium">Loan balance</th>
-                <th scope="col" className="p-3 font-medium">Equity</th>
+                <th scope="col" className="p-3 font-medium">
+                  Year
+                </th>
+                <th scope="col" className="p-3 font-medium">
+                  Cash flow that year
+                </th>
+                <th scope="col" className="p-3 font-medium">
+                  Cash flow so far
+                </th>
+                <th scope="col" className="p-3 font-medium">
+                  Loan balance
+                </th>
+                <th scope="col" className="p-3 font-medium">
+                  Equity
+                </th>
               </tr>
             </thead>
             <tbody>
               {years.map((y) => (
                 <tr key={y.year} className="border-b border-border last:border-0">
-                  <th scope="row" className="p-3 text-left font-normal text-muted-foreground">{y.year}</th>
-                  <td className={cn("tabular p-3", y.annualCashFlow < 0 && "text-negative")}>{money(y.annualCashFlow)}</td>
-                  <td className={cn("tabular p-3 font-semibold", y.cumulativeCashFlow < 0 && "text-negative")}>
+                  <th scope="row" className="p-3 text-left font-normal text-muted-foreground">
+                    {y.year}
+                  </th>
+                  <td className={cn("tabular p-3", y.annualCashFlow < 0 && "text-negative")}>
+                    {money(y.annualCashFlow)}
+                  </td>
+                  <td
+                    className={cn(
+                      "tabular p-3 font-semibold",
+                      y.cumulativeCashFlow < 0 && "text-negative",
+                    )}
+                  >
                     {money(y.cumulativeCashFlow)}
                   </td>
                   <td className="tabular p-3">{money(y.loanBalance)}</td>
@@ -258,8 +327,8 @@ function ReportBody({ report }: { report: AiReport }) {
           </table>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Assumes rent, costs and the property's value stay exactly as entered. Equity is the purchase price less the
-          loan balance. This is arithmetic on your numbers, not a forecast.
+          Assumes rent, costs and the property's value stay exactly as entered. Equity is the
+          purchase price less the loan balance. This is arithmetic on your numbers, not a forecast.
         </p>
       </section>
 
@@ -270,19 +339,24 @@ function ReportBody({ report }: { report: AiReport }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <p className="max-w-xl text-xs text-muted-foreground">
-          Written by AI from your own entries. It is not financial advice and does not guarantee any return.
+          Written by AI from your own entries. It is not financial advice and does not guarantee any
+          return.
         </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-destructive hover:text-destructive"
-          disabled={deleteMutation.isPending}
-          onClick={() => {
-            if (window.confirm("Delete this report? This cannot be undone.")) deleteMutation.mutate();
-          }}
-        >
-          <Trash2 /> Delete report
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ReportDownloadButton report={report} />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive"
+            disabled={deleteMutation.isPending}
+            onClick={() => {
+              if (window.confirm("Delete this report? This cannot be undone."))
+                deleteMutation.mutate();
+            }}
+          >
+            <Trash2 /> Delete report
+          </Button>
+        </div>
       </div>
     </div>
   );

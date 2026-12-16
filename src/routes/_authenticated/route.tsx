@@ -1,6 +1,16 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Briefcase, Calculator, GitCompareArrows, LayoutDashboard, LogOut, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
+import {
+  Briefcase,
+  Calculator,
+  GitCompareArrows,
+  LayoutDashboard,
+  LogOut,
+  MessagesSquare,
+  Settings,
+  SlidersHorizontal,
+  Sparkles,
+} from "lucide-react";
 
 import { Logo } from "@/components/logo";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
@@ -21,6 +31,7 @@ const nav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/analyzer", label: "Analyzer", icon: Calculator },
   { to: "/reports", label: "AI Reports", icon: Sparkles },
+  { to: "/assistant", label: "Assistant", icon: MessagesSquare },
   { to: "/compare", label: "Compare", icon: GitCompareArrows },
   { to: "/scenarios", label: "Scenarios", icon: SlidersHorizontal },
   { to: "/portfolio", label: "Portfolio", icon: Briefcase },
@@ -42,7 +53,9 @@ function AppShell() {
   return (
     <div className="min-h-screen bg-background lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="hidden flex-col bg-sidebar p-5 text-sidebar-foreground lg:flex lg:sticky lg:top-0 lg:h-screen">
-        <Link to="/dashboard"><Logo /></Link>
+        <Link to="/dashboard">
+          <Logo />
+        </Link>
         <nav className="mt-10 grid gap-1">
           {nav.map((item) => (
             <Link
@@ -72,15 +85,22 @@ function AppShell() {
       <div className="min-w-0">
         <PaymentTestModeBanner />
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-sidebar px-4 text-sidebar-foreground lg:hidden">
-          <Link to="/dashboard"><Logo /></Link>
-          <button type="button" onClick={() => void signOut()} aria-label="Sign out" className="rounded-md p-2 text-sidebar-foreground/80">
+          <Link to="/dashboard">
+            <Logo />
+          </Link>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            aria-label="Sign out"
+            className="rounded-md p-2 text-sidebar-foreground/80"
+          >
             <LogOut className="size-5" />
           </button>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-8 lg:pb-12 lg:pt-10">
           <Outlet />
         </main>
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-border bg-card lg:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-8 border-t border-border bg-card lg:hidden">
           {nav.map((item) => (
             <Link
               key={item.to}

@@ -10,7 +10,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useChoosePlan } from "@/hooks/use-choose-plan";
 import { getBillingPortalUrl } from "@/lib/billing.functions";
-import { FREE_SAVED_PROPERTY_LIMIT, PAID_PLANS, PLAN_LABEL, PLAN_MONTHLY_PRICE, PLANS, type Plan } from "@/lib/plans";
+import {
+  FREE_SAVED_PROPERTY_LIMIT,
+  PAID_PLANS,
+  PLAN_LABEL,
+  PLAN_MONTHLY_PRICE,
+  PLANS,
+  type Plan,
+} from "@/lib/plans";
 import { updateProfile } from "@/lib/profile.functions";
 import { billingQuery, profileQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -41,8 +48,19 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 const PLAN_INCLUDES: Record<Plan, string[]> = {
   free: ["Investment calculator and metrics", `${FREE_SAVED_PROPERTY_LIMIT} saved property`],
-  pro: ["Unlimited saved properties", "AI investment reports", "Property comparison", "Scenario analysis"],
-  premium: ["Everything in Pro", "Portfolio analytics"],
+  pro: [
+    "Unlimited saved properties",
+    "AI investment reports",
+    "Property comparison",
+    "Scenario analysis",
+  ],
+  premium: [
+    "Everything in Pro",
+    "Advanced AI investment assistant",
+    "Portfolio analytics",
+    "PDF report exports",
+    "Advanced 10-year financial modeling",
+  ],
 };
 
 const longDate = (iso: string) =>
@@ -53,7 +71,10 @@ function PlanSection() {
   const { data: loaded } = useSuspenseQuery(billingQuery);
   // After paying, the plan switches once the payment service confirms it, so keep checking briefly.
   const confirming = checkout === "success" && loaded.plan === "free";
-  const { data: billing = loaded } = useQuery({ ...billingQuery, refetchInterval: confirming ? 2000 : false });
+  const { data: billing = loaded } = useQuery({
+    ...billingQuery,
+    refetchInterval: confirming ? 2000 : false,
+  });
   const choose = useChoosePlan(billing.plan);
   const portal = useServerFn(getBillingPortalUrl);
   const manage = useMutation({
@@ -70,12 +91,21 @@ function PlanSection() {
   const paid = billing.plan !== "free";
 
   return (
-    <section className="mt-5 rounded-xl border border-border bg-card p-6 shadow-card" aria-labelledby="plan-heading">
-      <h2 id="plan-heading" className="text-sm font-semibold">Plan</h2>
+    <section
+      className="mt-5 rounded-xl border border-border bg-card p-6 shadow-card"
+      aria-labelledby="plan-heading"
+    >
+      <h2 id="plan-heading" className="text-sm font-semibold">
+        Plan
+      </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        You're on the <span className="font-medium text-foreground">{PLAN_LABEL[billing.plan]}</span> plan.
+        You're on the{" "}
+        <span className="font-medium text-foreground">{PLAN_LABEL[billing.plan]}</span> plan.
         {paid && billing.periodEnd && (
-          <> {billing.endsAtPeriodEnd ? "It ends on" : "It renews on"} {longDate(billing.periodEnd)}.</>
+          <>
+            {" "}
+            {billing.endsAtPeriodEnd ? "It ends on" : "It renews on"} {longDate(billing.periodEnd)}.
+          </>
         )}
       </p>
       {confirming && (
@@ -85,7 +115,8 @@ function PlanSection() {
       )}
       {billing.pastDue && (
         <p role="alert" className="mt-3 rounded-lg border border-destructive/40 px-3 py-2 text-sm">
-          Your last payment didn't go through. Update your card under Manage billing to keep your plan.
+          Your last payment didn't go through. Update your card under Manage billing to keep your
+          plan.
         </p>
       )}
 
@@ -96,10 +127,15 @@ function PlanSection() {
           return (
             <li
               key={plan}
-              className={cn("flex flex-col rounded-lg border p-4", current ? "border-emerald bg-emerald-soft/40" : "border-border")}
+              className={cn(
+                "flex flex-col rounded-lg border p-4",
+                current ? "border-emerald bg-emerald-soft/40" : "border-border",
+              )}
             >
               <p className="text-sm font-semibold">{PLAN_LABEL[plan]}</p>
-              <p className="tabular mt-1 text-sm text-muted-foreground">${PLAN_MONTHLY_PRICE[plan]}/month</p>
+              <p className="tabular mt-1 text-sm text-muted-foreground">
+                ${PLAN_MONTHLY_PRICE[plan]}/month
+              </p>
               <ul className="mt-3 flex-1 space-y-1 text-xs text-muted-foreground">
                 {PLAN_INCLUDES[plan].map((item) => (
                   <li key={item}>{item}</li>
@@ -128,7 +164,8 @@ function PlanSection() {
             {manage.isPending ? "Opening…" : "Manage billing"}
           </Button>
           <p className="mt-2 text-xs text-muted-foreground">
-            Cancel, change your card or download invoices. If you cancel, you keep your plan until the paid period ends.
+            Cancel, change your card or download invoices. If you cancel, you keep your plan until
+            the paid period ends.
           </p>
         </div>
       )}
@@ -161,11 +198,19 @@ function SettingsPage() {
       <h1 className="text-3xl font-semibold">Account Settings</h1>
       <p className="mt-1 text-sm text-muted-foreground">Manage your profile.</p>
 
-      <form onSubmit={onSubmit} className="mt-8 grid max-w-xl gap-4 rounded-xl border border-border bg-card p-6 shadow-card">
+      <form
+        onSubmit={onSubmit}
+        className="mt-8 grid max-w-xl gap-4 rounded-xl border border-border bg-card p-6 shadow-card"
+      >
         <h2 className="text-sm font-semibold">Profile</h2>
         <div className="grid gap-1.5">
           <Label htmlFor="display-name">Name</Label>
-          <Input id="display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={80} />
+          <Input
+            id="display-name"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            maxLength={80}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="email">Email</Label>

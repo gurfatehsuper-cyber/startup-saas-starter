@@ -14,10 +14,12 @@
 - [x] Paddle subscriptions for Pro ($19) and Premium ($39): test checkout opens from Account Settings
 - [x] Plan limits switched on: Free saves 1 property; AI reports, comparison and scenarios need Pro; portfolio needs Premium
 - [x] Subscription management in Account Settings (switch plan, manage billing)
-- [ ] Owner to complete a test purchase in the preview (card 4242 4242 4242 4242) — the checkout form cannot be filled in automatically, so paying, switching plan, cancelling and the billing page are untested end to end
-- [ ] Terms, Refund Policy and Privacy pages, required before live payments — waiting on the owner's legal business name (or own name)
-- [ ] Owner to verify identity in the Payments tab and then set up payouts there
-- [ ] Premium is advertised with an advanced AI assistant, exportable reports and advanced financial modeling, none of which exist — owner to decide: build them or remove them from the pricing list before launch
+- [x] Owner completed a sandbox Pro purchase on a second account and can see the paid transaction and revenue
+- [ ] Owner to test switching plan, cancelling and Manage billing in the preview
+- [x] Public Terms, Refund Policy and Privacy pages using seller name Gurfateh Sandhu
+- [ ] Owner to verify identity in the Payments tab and then set up payouts there. Paddle's latest status shows the readiness check not started, with publishing and verification still required.
+- [x] Premium: one saved AI assistant conversation per property, PDF report downloads and advanced 10-year growth modeling
+- [ ] Exercise the new Premium tools in the browser with a Premium account (owner's second sandbox account is currently Pro; owner's main account is Free)
 
 ## Phase 2 checklist (owner's list, checked 16 Dec 2026)
 - [x] AI reports: buy/pass assessment, risks, metric explanations, 10-year projection, saved, incomplete properties handled

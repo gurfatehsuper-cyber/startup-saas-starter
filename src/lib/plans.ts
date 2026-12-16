@@ -4,7 +4,15 @@
 export const PLANS = ["free", "pro", "premium"] as const;
 export type Plan = (typeof PLANS)[number];
 
-export const FEATURES = ["aiReports", "comparison", "scenarios", "portfolio"] as const;
+export const FEATURES = [
+  "aiReports",
+  "comparison",
+  "scenarios",
+  "portfolio",
+  "aiAssistant",
+  "exports",
+  "advancedModeling",
+] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export const PLAN_LABEL: Record<Plan, string> = { free: "Free", pro: "Pro", premium: "Premium" };
@@ -18,6 +26,9 @@ const MINIMUM_PLAN: Record<Feature, Plan> = {
   comparison: "pro",
   scenarios: "pro",
   portfolio: "premium",
+  aiAssistant: "premium",
+  exports: "premium",
+  advancedModeling: "premium",
 };
 
 const rank = (plan: Plan) => PLANS.indexOf(plan);
@@ -51,8 +62,14 @@ export function upgradeMessage(feature: Feature): string {
 /** Catalog ids of the paid plans; the same in test and live. */
 export const PAID_PLANS = ["pro", "premium"] as const;
 export type PaidPlan = (typeof PAID_PLANS)[number];
-export const PLAN_PRODUCT_ID: Record<PaidPlan, string> = { pro: "pro_plan", premium: "premium_plan" };
-export const PLAN_PRICE_ID: Record<PaidPlan, string> = { pro: "pro_monthly", premium: "premium_monthly" };
+export const PLAN_PRODUCT_ID: Record<PaidPlan, string> = {
+  pro: "pro_plan",
+  premium: "premium_plan",
+};
+export const PLAN_PRICE_ID: Record<PaidPlan, string> = {
+  pro: "pro_monthly",
+  premium: "premium_monthly",
+};
 
 export interface SubscriptionSnapshot {
   productId: string;

@@ -30,8 +30,14 @@ describe("scenario analysis", () => {
     expect(calculateMetrics(applyScenario(base, NO_ADJUSTMENTS))).toEqual(calculateMetrics(base));
   });
   it("raises or lowers rent by a percentage", () => {
-    expect(applyScenario(base, { ...NO_ADJUSTMENTS, rentChangePct: 10 }).monthlyRent).toBeCloseTo(2750, 6);
-    expect(applyScenario(base, { ...NO_ADJUSTMENTS, rentChangePct: -10 }).monthlyRent).toBeCloseTo(2250, 6);
+    expect(applyScenario(base, { ...NO_ADJUSTMENTS, rentChangePct: 10 }).monthlyRent).toBeCloseTo(
+      2750,
+      6,
+    );
+    expect(applyScenario(base, { ...NO_ADJUSTMENTS, rentChangePct: -10 }).monthlyRent).toBeCloseTo(
+      2250,
+      6,
+    );
   });
   it("keeps the down payment at the same share of a changed price", () => {
     const s = applyScenario(base, { ...NO_ADJUSTMENTS, priceChangePct: -10 });
@@ -66,7 +72,14 @@ describe("scenario analysis", () => {
   });
   it("leaves the property it was given untouched", () => {
     const copy = { ...base };
-    applyScenario(base, { rentChangePct: -10, priceChangePct: 5, interestRateDelta: 1, vacancyDelta: 5, expenseChangePct: 20, downPaymentDelta: 10 });
+    applyScenario(base, {
+      rentChangePct: -10,
+      priceChangePct: 5,
+      interestRateDelta: 1,
+      vacancyDelta: 5,
+      expenseChangePct: 20,
+      downPaymentDelta: 10,
+    });
     expect(base).toEqual(copy);
   });
   it("lower rent means lower cash flow", () => {
@@ -138,5 +151,50 @@ describe("10-year projection", () => {
     expect(p[4]?.loanBalance).toBeCloseTo(0, 4);
     expect(p[5]?.annualCashFlow).toBeCloseTo(calculateMetrics(short).noi, 6);
     expect(p[5]?.equity).toBeCloseTo(300000, 4);
+  });
+  it("keeps year 1 as entered and compounds rent growth from year 2", () => {
+    const p = projectYears(base, 10, {
+      rentGrowthPct: 2,
+      expenseGrowthPct: 0,
+      propertyValueGrowthPct: 0,
+    });
+    expect(p[0]?.effectiveGrossIncome).toBeCloseTo(calculateMetrics(base).effectiveGrossIncome, 6);
+    expect(p[1]?.effectiveGrossIncome).toBeCloseTo(
+      calculateMetrics(base).effectiveGrossIncome * 1.02,
+      6,
+    );
+    expect(p[2]?.effectiveGrossIncome).toBeCloseTo(
+      calculateMetrics(base).effectiveGrossIncome * 1.02 * 1.02,
+      6,
+    );
+  });
+  it("grows fixed expenses while management stays linked to collected rent", () => {
+    const p = projectYears(base, 10, {
+      rentGrowthPct: 0,
+      expenseGrowthPct: 10,
+      propertyValueGrowthPct: 0,
+    });
+    // Year 2 fixed costs: 7,800 × 1.10; management remains 2,280 at flat rent.
+    expect(p[1]?.operatingExpenses).toBeCloseTo(10860, 6);
+  });
+  it("compounds property value and subtracts the remaining loan to find equity", () => {
+    const p = projectYears(base, 10, {
+      rentGrowthPct: 0,
+      expenseGrowthPct: 0,
+      propertyValueGrowthPct: 3,
+    });
+    expect(p[0]?.propertyValue).toBeCloseTo(300000, 6);
+    expect(p[1]?.propertyValue).toBeCloseTo(309000, 6);
+    expect(p[1]?.equity).toBeCloseTo(309000 - p[1]!.loanBalance, 6);
+  });
+  it("does not let a decline below minus 100 percent create negative values", () => {
+    const p = projectYears(base, 3, {
+      rentGrowthPct: -150,
+      expenseGrowthPct: -150,
+      propertyValueGrowthPct: -150,
+    });
+    expect(p[1]?.effectiveGrossIncome).toBe(0);
+    expect(p[1]?.operatingExpenses).toBe(0);
+    expect(p[1]?.propertyValue).toBe(0);
   });
 });
