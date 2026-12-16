@@ -41,3 +41,6 @@ use the editor.
 - A saved AI report stores a snapshot of the inputs it was written from; figures beside it are recomputed from that snapshot. Why: the report must match the numbers it describes even after the property is edited.
 - Row-to-DTO mappers shared by several server functions live in plain files such as `src/lib/property-row.ts`. Why: a handler must not call another server function.
 - Head tags for signed-in pages come from `appHead` in `src/lib/head.ts`.
+- The figures an AI report may quote come from `reportFacts` in `src/lib/report-facts.ts`; `writeReport` rejects a draft whose dollar amounts or percentages are not in that list (`unsupportedFigures`, tested in `src/test/report-facts.test.ts`). Why: the AI's wording must match the calculator.
+- Report fields added after launch are optional in `reportContentSchema` and required in `writtenReportSchema`. Why: older saved reports must keep opening.
+- Never put an `sr-only` element inside a horizontally scrolling table; label the cell with `aria-label`. Why: the absolutely positioned element widens the whole page on phones.

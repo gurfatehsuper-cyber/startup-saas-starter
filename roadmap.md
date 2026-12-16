@@ -16,8 +16,11 @@
 - [ ] Free and paid plan limits enforced on the server (needs the owner's numbers for "limited" analyses and saved properties)
 - [ ] Subscription management in Account Settings
 
-## Pre-publish checks (asked by owner)
-- [ ] Main features work: calculator, saved properties, dashboard (AI reports are Stage 2, not built yet)
-- [ ] Signed-out visitors and other users cannot reach someone's properties or account
-- [ ] Database row-level security enabled and correct
-- [ ] No private keys exposed in the browser
+## Phase 2 checklist (owner's list, checked 16 Dec 2026)
+- [x] AI reports: buy/pass assessment, risks, metric explanations, 10-year projection, saved, incomplete properties handled
+- [x] Comparison: side by side, accurate figures, works on phone width
+- [x] Portfolio: add/edit/remove owned properties, total value, cash flow, annual expenses, persists
+- [x] Scenarios: rent, rate, vacancy, expenses, down payment; original unchanged; save as new property
+- [x] General: links, no console errors, phone layout, loading and error messages, no exposed keys
+- [ ] Sign in as a second account and confirm it sees none of the owner's data (owner declined the temporary test account; policies in the database are owner-only)
+- [ ] Deleting a whole account is not built (properties and reports can be deleted) — owner to decide if wanted before launch
