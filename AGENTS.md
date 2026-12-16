@@ -44,3 +44,4 @@ use the editor.
 - The figures an AI report may quote come from `reportFacts` in `src/lib/report-facts.ts`; `writeReport` rejects a draft whose dollar amounts or percentages are not in that list (`unsupportedFigures`, tested in `src/test/report-facts.test.ts`). Why: the AI's wording must match the calculator.
 - Report fields added after launch are optional in `reportContentSchema` and required in `writtenReportSchema`. Why: older saved reports must keep opening.
 - Never put an `sr-only` element inside a horizontally scrolling table; label the cell with `aria-label`. Why: the absolutely positioned element widens the whole page on phones.
+- What each plan allows lives in `src/lib/plans.ts`, tested in `src/test/plans.test.ts`; server functions enforce it and pages only read it to explain a lock. Why: limits must not be bypassable from the browser or drift between pages.
