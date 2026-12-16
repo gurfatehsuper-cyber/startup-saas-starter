@@ -11,7 +11,7 @@ export const PLAN_LABEL: Record<Plan, string> = { free: "Free", pro: "Pro", prem
 export const PLAN_MONTHLY_PRICE: Record<Plan, number> = { free: 0, pro: 19, premium: 39 };
 
 /** Saved properties allowed on the Free plan; paid plans are unlimited. */
-export const FREE_SAVED_PROPERTY_LIMIT = 3;
+export const FREE_SAVED_PROPERTY_LIMIT = 1;
 
 const MINIMUM_PLAN: Record<Feature, Plan> = {
   aiReports: "pro",

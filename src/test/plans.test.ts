@@ -29,7 +29,8 @@ describe("plans", () => {
     expect(canUse("premium", "portfolio")).toBe(true);
   });
 
-  it("limits saved properties on Free and not on paid plans", () => {
+  it("allows exactly one saved property on Free and unlimited properties on paid plans", () => {
+    expect(FREE_SAVED_PROPERTY_LIMIT).toBe(1);
     expect(savedPropertyLimit("free")).toBe(FREE_SAVED_PROPERTY_LIMIT);
     expect(canSaveAnotherProperty("free", FREE_SAVED_PROPERTY_LIMIT - 1)).toBe(true);
     expect(canSaveAnotherProperty("free", FREE_SAVED_PROPERTY_LIMIT)).toBe(false);

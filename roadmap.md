@@ -13,7 +13,7 @@
 - [ ] Match hosted password length and character settings to signup rules (owner must set these in More → Users → Settings → Sign in methods → Email).
 - [ ] Paddle subscriptions for Pro ($19) and Premium ($39) — recommended; waiting on the owner to confirm Paddle before the account is created
 - [ ] Limit AI reports, comparison and scenarios to Pro, and portfolio analytics to Premium (open to every signed-in user until then, owner's choice)
-- [ ] Plan rules are written and tested in `src/lib/plans.ts` (Free saves 3 properties until the owner answers) but not switched on: enforce them in server functions once checkout exists, so nobody is locked out with no way to upgrade
+- [ ] Plan rules are written and tested in `src/lib/plans.ts` (Free saves 1 property, owner's choice) but not switched on: enforce them in server functions once checkout exists, so nobody is locked out with no way to upgrade
 - [ ] Subscription management in Account Settings
 
 ## Phase 2 checklist (owner's list, checked 16 Dec 2026)
