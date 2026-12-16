@@ -3,40 +3,11 @@ import { notFound } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Database } from "@/integrations/supabase/types";
+import { rowToProperty as toDto } from "./property-row";
 import {
   propertyStatusSchema,
   savePropertySchema,
-  type PropertyStatus,
-  type SavedProperty,
 } from "./property-schema";
-
-type Row = Database["public"]["Tables"]["properties"]["Row"];
-
-function toDto(row: Row): SavedProperty {
-  return {
-    id: row.id,
-    name: row.name,
-    address: row.address,
-    status: (row.status === "owned" ? "owned" : "evaluating") satisfies PropertyStatus,
-    inputs: {
-      purchasePrice: Number(row.purchase_price),
-      downPayment: Number(row.down_payment),
-      interestRate: Number(row.interest_rate),
-      loanTermYears: Number(row.loan_term_years),
-      monthlyRent: Number(row.monthly_rent),
-      annualPropertyTax: Number(row.annual_property_tax),
-      annualInsurance: Number(row.annual_insurance),
-      monthlyMaintenance: Number(row.monthly_maintenance),
-      managementFeePct: Number(row.management_fee_pct),
-      vacancyRate: Number(row.vacancy_rate),
-      monthlyHoa: Number(row.monthly_hoa),
-      closingCosts: Number(row.closing_costs),
-    },
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
 
 // Row-level security limits every query below to the signed-in user's own rows.
 

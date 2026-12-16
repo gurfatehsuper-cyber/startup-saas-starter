@@ -214,3 +214,136 @@ export function summarizePortfolio(
     averageCapRate: totalValue > 0 ? noi / totalValue : null,
   };
 }
+
+// ---- Scenario analysis -------------------------------------------------------
+
+export interface ScenarioAdjustments {
+  /** Percent change in monthly rent, e.g. -10 for 10% lower rent. */
+  rentChangePct: number;
+  /** Percent change in purchase price. The down payment keeps its share of the price. */
+  priceChangePct: number;
+  /** Change in the interest rate, in percentage points. */
+  interestRateDelta: number;
+  /** Change in the vacancy rate, in percentage points. */
+  vacancyDelta: number;
+  /** Percent change in property tax, insurance, maintenance and HOA. */
+  expenseChangePct: number;
+}
+
+export const NO_ADJUSTMENTS: ScenarioAdjustments = {
+  rentChangePct: 0,
+  priceChangePct: 0,
+  interestRateDelta: 0,
+  vacancyDelta: 0,
+  expenseChangePct: 0,
+};
+
+export const SCENARIO_PRESETS: { label: string; adjustments: ScenarioAdjustments }[] = [
+  {
+    label: "Optimistic",
+    adjustments: { rentChangePct: 5, priceChangePct: 0, interestRateDelta: -0.5, vacancyDelta: -2, expenseChangePct: -5 },
+  },
+  {
+    label: "Conservative",
+    adjustments: { rentChangePct: -5, priceChangePct: 0, interestRateDelta: 0.5, vacancyDelta: 3, expenseChangePct: 10 },
+  },
+  {
+    label: "Stress test",
+    adjustments: { rentChangePct: -10, priceChangePct: 0, interestRateDelta: 1, vacancyDelta: 5, expenseChangePct: 20 },
+  },
+];
+
+/** The same property with a "what if" applied. Pass the result to calculateMetrics. */
+export function applyScenario(inputs: PropertyInputs, adj: ScenarioAdjustments): PropertyInputs {
+  const scale = (value: number, pct: number) => nonNeg(value) * Math.max(0, 1 + pct / 100);
+  const basePrice = nonNeg(inputs.purchasePrice);
+  const downShare = basePrice > 0 ? Math.min(nonNeg(inputs.downPayment), basePrice) / basePrice : 0;
+  const price = scale(inputs.purchasePrice, adj.priceChangePct);
+  return {
+    ...inputs,
+    purchasePrice: price,
+    downPayment: price * downShare,
+    interestRate: Math.max(0, nonNeg(inputs.interestRate) + adj.interestRateDelta),
+    monthlyRent: scale(inputs.monthlyRent, adj.rentChangePct),
+    vacancyRate: Math.min(100, Math.max(0, nonNeg(inputs.vacancyRate) + adj.vacancyDelta)),
+    annualPropertyTax: scale(inputs.annualPropertyTax, adj.expenseChangePct),
+    annualInsurance: scale(inputs.annualInsurance, adj.expenseChangePct),
+    monthlyMaintenance: scale(inputs.monthlyMaintenance, adj.expenseChangePct),
+    monthlyHoa: scale(inputs.monthlyHoa, adj.expenseChangePct),
+  };
+}
+
+// ---- Portfolio totals --------------------------------------------------------
+
+export interface PortfolioTotals {
+  count: number;
+  /** Sum of purchase prices. */
+  totalValue: number;
+  /** Sum of the original loan amounts. */
+  totalDebt: number;
+  /** Purchase prices less original loans (the down payments). */
+  totalEquity: number;
+  totalCashInvested: number;
+  monthlyRent: number;
+  monthlyCashFlow: number;
+  annualCashFlow: number;
+  annualNoi: number;
+  /** Total NOI over total purchase price. */
+  capRate: number | null;
+  /** Total annual cash flow over total cash invested. */
+  cashOnCash: number | null;
+}
+
+/** Totals for a group of properties. Callers decide which properties belong in the group. */
+export function portfolioTotals(items: PropertyInputs[]): PortfolioTotals {
+  const t = {
+    totalValue: 0,
+    totalDebt: 0,
+    totalCashInvested: 0,
+    monthlyRent: 0,
+    annualCashFlow: 0,
+    annualNoi: 0,
+  };
+  for (const inputs of items) {
+    const m = calculateMetrics(inputs);
+    t.totalValue += nonNeg(inputs.purchasePrice);
+    t.totalDebt += m.loanAmount;
+    t.totalCashInvested += m.totalCashInvested;
+    t.monthlyRent += nonNeg(inputs.monthlyRent);
+    t.annualCashFlow += m.annualCashFlow;
+    t.annualNoi += m.noi;
+  }
+  return {
+    count: items.length,
+    ...t,
+    totalEquity: t.totalValue - t.totalDebt,
+    monthlyCashFlow: t.annualCashFlow / 12,
+    capRate: t.totalValue > 0 ? t.annualNoi / t.totalValue : null,
+    cashOnCash: t.totalCashInvested > 0 ? t.annualCashFlow / t.totalCashInvested : null,
+  };
+}
+
+// ---- Comparison --------------------------------------------------------------
+
+/**
+ * Index of the single best value, or null when fewer than two values can be
+ * compared or the best is a tie.
+ */
+export function bestIndex(values: (number | null)[], better: "high" | "low"): number | null {
+  let best: number | null = null;
+  let bestValue = 0;
+  let comparable = 0;
+  let tie = false;
+  values.forEach((v, i) => {
+    if (v === null || !Number.isFinite(v)) return;
+    comparable++;
+    if (best === null || (better === "high" ? v > bestValue : v < bestValue)) {
+      best = i;
+      bestValue = v;
+      tie = false;
+    } else if (v === bestValue) {
+      tie = true;
+    }
+  });
+  return comparable >= 2 && !tie ? best : null;
+}

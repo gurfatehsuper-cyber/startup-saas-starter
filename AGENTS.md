@@ -37,3 +37,7 @@ use the editor.
 - Signed-in pages live under `src/routes/_authenticated/`; its `route.tsx` holds the app shell and navigation.
 - Colors, fonts and shadows are tokens in `src/styles.css` (navy, emerald); the Google sign-in button is the only place with hard-coded brand colors.
 - Signup password feedback and validation use `src/lib/password-policy.ts`, tested in `src/test/password-policy.test.ts`; do not apply new-password rules to existing-user sign-in. Why: one policy avoids inconsistent checks and preserves access for existing accounts.
+- AI model calls live in `src/lib/*.server.ts` and use the `@lovable.dev/ai-gateway` SDK; the prompt gets only user-entered inputs plus metrics from `finance.ts`, and the AI returns words, never figures the UI displays. Why: numbers must come from tested logic and the AI must not invent data.
+- A saved AI report stores a snapshot of the inputs it was written from; figures beside it are recomputed from that snapshot. Why: the report must match the numbers it describes even after the property is edited.
+- Row-to-DTO mappers shared by several server functions live in plain files such as `src/lib/property-row.ts`. Why: a handler must not call another server function.
+- Head tags for signed-in pages come from `appHead` in `src/lib/head.ts`.

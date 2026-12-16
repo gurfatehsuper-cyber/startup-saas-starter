@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_reports: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          id: string
+          inputs: NonNullable<Json>
+          property_id: string
+          property_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          created_at?: string
+          id?: string
+          inputs: NonNullable<Json>
+          property_id: string
+          property_name: string
+          user_id?: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          inputs?: NonNullable<Json>
+          property_id?: string
+          property_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_reports_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string

@@ -8,6 +8,13 @@
       "when": 1797380335263,
       "tag": "0000_create_profiles_and_properties",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797440734746,
+      "tag": "0001_create_ai_reports",
+      "breakpoints": true
     }
   ]
 }
