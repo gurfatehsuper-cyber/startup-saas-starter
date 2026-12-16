@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { rowToProperty } from "./property-row";
 import { propertyInputsSchema } from "./property-schema";
+import { reportBlockers } from "./report-facts";
 import { reportContentSchema, type AiReport, type GenerateReportResult } from "./report-schema";
 import { writeReport } from "./reports.server";
 
@@ -59,6 +60,10 @@ export const generateReport = createServerFn({ method: "POST" })
 
     const property = rowToProperty(row);
     const inputs = propertyInputsSchema.parse(property.inputs);
+    const missing = reportBlockers(inputs);
+    if (missing.length > 0) {
+      return { ok: false, error: `Add a ${missing.join(" and ")} to this property before writing a report.` };
+    }
     const written = await writeReport(property.name, inputs);
     if (!written.ok) return written;
 

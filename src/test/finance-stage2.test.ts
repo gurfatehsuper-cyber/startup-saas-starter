@@ -6,6 +6,7 @@ import {
   calculateMetrics,
   NO_ADJUSTMENTS,
   portfolioTotals,
+  projectYears,
   type PropertyInputs,
 } from "@/lib/finance";
 
@@ -54,6 +55,20 @@ describe("scenario analysis", () => {
     expect(s.monthlyMaintenance).toBeCloseTo(165, 6);
     expect(s.monthlyHoa).toBeCloseTo(110, 6);
   });
+  it("moves the down payment by percentage points of the price", () => {
+    const more = applyScenario(base, { ...NO_ADJUSTMENTS, downPaymentDelta: 10 });
+    expect(more.downPayment).toBeCloseTo(90000, 6);
+    expect(calculateMetrics(more).loanAmount).toBeCloseTo(210000, 6);
+    const none = applyScenario(base, { ...NO_ADJUSTMENTS, downPaymentDelta: -50 });
+    expect(none.downPayment).toBe(0);
+    const all = applyScenario(base, { ...NO_ADJUSTMENTS, downPaymentDelta: 500 });
+    expect(all.downPayment).toBeCloseTo(300000, 6);
+  });
+  it("leaves the property it was given untouched", () => {
+    const copy = { ...base };
+    applyScenario(base, { rentChangePct: -10, priceChangePct: 5, interestRateDelta: 1, vacancyDelta: 5, expenseChangePct: 20, downPaymentDelta: 10 });
+    expect(base).toEqual(copy);
+  });
   it("lower rent means lower cash flow", () => {
     const worse = calculateMetrics(applyScenario(base, { ...NO_ADJUSTMENTS, rentChangePct: -10 }));
     expect(worse.monthlyCashFlow).toBeLessThan(calculateMetrics(base).monthlyCashFlow);
@@ -74,6 +89,14 @@ describe("portfolio totals", () => {
     expect(t.capRate).toBeCloseTo(one.capRate ?? 0, 10);
     expect(t.cashOnCash).toBeCloseTo(one.cashOnCash ?? 0, 10);
   });
+  it("adds up a year of expenses: running costs plus mortgage payments", () => {
+    const one = calculateMetrics(base);
+    const t = portfolioTotals([base, base]);
+    // Per property: tax 3,600 + insurance 1,200 + maintenance 1,800 + HOA 1,200 + management 2,280.
+    expect(t.annualOperatingExpenses).toBeCloseTo(20160, 6);
+    expect(t.annualDebtService).toBeCloseTo(one.monthlyMortgage * 24, 6);
+    expect(t.annualExpenses).toBeCloseTo(20160 + one.monthlyMortgage * 24, 6);
+  });
   it("has no ratios for an empty portfolio", () => {
     const t = portfolioTotals([]);
     expect(t.totalValue).toBe(0);
@@ -90,5 +113,30 @@ describe("comparison winner", () => {
   it("picks nobody on a tie or with a single value", () => {
     expect(bestIndex([2, 2, 1], "high")).toBeNull();
     expect(bestIndex([5, null], "high")).toBeNull();
+  });
+});
+
+describe("10-year projection", () => {
+  it("covers ten years by default", () => {
+    expect(projectYears(base).map((y) => y.year)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+  it("adds up cash flow with rent and costs held as entered", () => {
+    const m = calculateMetrics(base);
+    const p = projectYears(base);
+    expect(p[0]?.annualCashFlow).toBeCloseTo(m.annualCashFlow, 4);
+    expect(p[9]?.cumulativeCashFlow).toBeCloseTo(m.annualCashFlow * 10, 3);
+  });
+  it("pays the loan down and counts that as equity", () => {
+    // $240,000 at 0% over 30 years repays $8,000 a year.
+    const p = projectYears({ ...base, interestRate: 0 });
+    expect(p[9]?.loanBalance).toBeCloseTo(160000, 4);
+    expect(p[9]?.equity).toBeCloseTo(140000, 4);
+  });
+  it("stops the mortgage payment once the loan is paid off", () => {
+    const short = { ...base, loanTermYears: 5 };
+    const p = projectYears(short);
+    expect(p[4]?.loanBalance).toBeCloseTo(0, 4);
+    expect(p[5]?.annualCashFlow).toBeCloseTo(calculateMetrics(short).noi, 6);
+    expect(p[5]?.equity).toBeCloseTo(300000, 4);
   });
 });

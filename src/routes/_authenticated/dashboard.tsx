@@ -137,6 +137,7 @@ function PropertyRow({ property }: { property: SavedProperty }) {
     mutationFn: () => remove({ data: { id: property.id } }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["properties"] });
+      await queryClient.invalidateQueries({ queryKey: ["reports"] });
       toast.success("Property deleted");
     },
     onError: () => toast.error("Could not delete this property"),

@@ -18,9 +18,10 @@ import { propertyQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/analyzer")({
-  validateSearch: (s: Record<string, unknown>): { id?: string } => {
+  validateSearch: (s: Record<string, unknown>): { id?: string; status?: "owned" } => {
     const id = s["id"];
-    return typeof id === "string" && id.length > 0 ? { id } : {};
+    if (typeof id === "string" && id.length > 0) return { id };
+    return s["status"] === "owned" ? { status: "owned" } : {};
   },
   loaderDeps: ({ search }) => ({ id: search.id }),
   loader: async ({ context, deps }) => {
@@ -43,8 +44,8 @@ export const Route = createFileRoute("/_authenticated/analyzer")({
 });
 
 function AnalyzerPage() {
-  const { id } = Route.useSearch();
-  return id ? <ExistingProperty key={id} id={id} /> : <Analyzer key="new" />;
+  const { id, status } = Route.useSearch();
+  return id ? <ExistingProperty key={id} id={id} /> : <Analyzer key={status ?? "new"} {...(status ? { startAs: status } : {})} />;
 }
 
 function ExistingProperty({ id }: { id: string }) {
@@ -115,14 +116,14 @@ function toInputs(values: FormValues): PropertyInputs {
 
 const pieColors = ["var(--chart-1)", "var(--chart-3)", "var(--chart-5)", "var(--chart-2)", "var(--chart-4)", "var(--chart-6)"];
 
-function Analyzer({ initial }: { initial?: SavedProperty }) {
+function Analyzer({ initial, startAs }: { initial?: SavedProperty; startAs?: PropertyStatus }) {
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const save = useServerFn(saveProperty);
 
   const [name, setName] = useState(initial?.name ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
-  const [status, setStatus] = useState<PropertyStatus>(initial?.status ?? "evaluating");
+  const [status, setStatus] = useState<PropertyStatus>(initial?.status ?? startAs ?? "evaluating");
   const [values, setValues] = useState<FormValues>(() => toForm(initial?.inputs ?? DEFAULT_INPUTS));
 
   const inputs = useMemo(() => toInputs(values), [values]);

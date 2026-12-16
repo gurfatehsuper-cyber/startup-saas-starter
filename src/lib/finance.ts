@@ -228,6 +228,8 @@ export interface ScenarioAdjustments {
   vacancyDelta: number;
   /** Percent change in property tax, insurance, maintenance and HOA. */
   expenseChangePct: number;
+  /** Change in the down payment, in percentage points of the purchase price. */
+  downPaymentDelta: number;
 }
 
 export const NO_ADJUSTMENTS: ScenarioAdjustments = {
@@ -236,20 +238,21 @@ export const NO_ADJUSTMENTS: ScenarioAdjustments = {
   interestRateDelta: 0,
   vacancyDelta: 0,
   expenseChangePct: 0,
+  downPaymentDelta: 0,
 };
 
 export const SCENARIO_PRESETS: { label: string; adjustments: ScenarioAdjustments }[] = [
   {
     label: "Optimistic",
-    adjustments: { rentChangePct: 5, priceChangePct: 0, interestRateDelta: -0.5, vacancyDelta: -2, expenseChangePct: -5 },
+    adjustments: { rentChangePct: 5, priceChangePct: 0, interestRateDelta: -0.5, vacancyDelta: -2, expenseChangePct: -5, downPaymentDelta: 0 },
   },
   {
     label: "Conservative",
-    adjustments: { rentChangePct: -5, priceChangePct: 0, interestRateDelta: 0.5, vacancyDelta: 3, expenseChangePct: 10 },
+    adjustments: { rentChangePct: -5, priceChangePct: 0, interestRateDelta: 0.5, vacancyDelta: 3, expenseChangePct: 10, downPaymentDelta: 0 },
   },
   {
     label: "Stress test",
-    adjustments: { rentChangePct: -10, priceChangePct: 0, interestRateDelta: 1, vacancyDelta: 5, expenseChangePct: 20 },
+    adjustments: { rentChangePct: -10, priceChangePct: 0, interestRateDelta: 1, vacancyDelta: 5, expenseChangePct: 20, downPaymentDelta: 0 },
   },
 ];
 
@@ -257,7 +260,8 @@ export const SCENARIO_PRESETS: { label: string; adjustments: ScenarioAdjustments
 export function applyScenario(inputs: PropertyInputs, adj: ScenarioAdjustments): PropertyInputs {
   const scale = (value: number, pct: number) => nonNeg(value) * Math.max(0, 1 + pct / 100);
   const basePrice = nonNeg(inputs.purchasePrice);
-  const downShare = basePrice > 0 ? Math.min(nonNeg(inputs.downPayment), basePrice) / basePrice : 0;
+  const baseShare = basePrice > 0 ? Math.min(nonNeg(inputs.downPayment), basePrice) / basePrice : 0;
+  const downShare = Math.min(1, Math.max(0, baseShare + adj.downPaymentDelta / 100));
   const price = scale(inputs.purchasePrice, adj.priceChangePct);
   return {
     ...inputs,
@@ -288,6 +292,12 @@ export interface PortfolioTotals {
   monthlyCashFlow: number;
   annualCashFlow: number;
   annualNoi: number;
+  /** Tax, insurance, maintenance, management and HOA for a year. */
+  annualOperatingExpenses: number;
+  /** Mortgage payments for a year. */
+  annualDebtService: number;
+  /** Operating expenses plus mortgage payments for a year. */
+  annualExpenses: number;
   /** Total NOI over total purchase price. */
   capRate: number | null;
   /** Total annual cash flow over total cash invested. */
@@ -303,6 +313,8 @@ export function portfolioTotals(items: PropertyInputs[]): PortfolioTotals {
     monthlyRent: 0,
     annualCashFlow: 0,
     annualNoi: 0,
+    annualOperatingExpenses: 0,
+    annualDebtService: 0,
   };
   for (const inputs of items) {
     const m = calculateMetrics(inputs);
@@ -312,15 +324,53 @@ export function portfolioTotals(items: PropertyInputs[]): PortfolioTotals {
     t.monthlyRent += nonNeg(inputs.monthlyRent);
     t.annualCashFlow += m.annualCashFlow;
     t.annualNoi += m.noi;
+    t.annualOperatingExpenses += m.annualOperatingExpenses;
+    t.annualDebtService += m.annualDebtService;
   }
   return {
     count: items.length,
     ...t,
     totalEquity: t.totalValue - t.totalDebt,
+    annualExpenses: t.annualOperatingExpenses + t.annualDebtService,
     monthlyCashFlow: t.annualCashFlow / 12,
     capRate: t.totalValue > 0 ? t.annualNoi / t.totalValue : null,
     cashOnCash: t.totalCashInvested > 0 ? t.annualCashFlow / t.totalCashInvested : null,
   };
+}
+
+// ---- Multi-year projection ---------------------------------------------------
+
+export interface ProjectionYear {
+  year: number;
+  /** Cash flow in that year: NOI less that year's mortgage payments. */
+  annualCashFlow: number;
+  cumulativeCashFlow: number;
+  /** Loan balance at the end of the year. */
+  loanBalance: number;
+  /** Purchase price less the loan balance at the end of the year. */
+  equity: number;
+}
+
+/**
+ * Year-by-year outlook that assumes rent, costs and the property's value stay
+ * exactly as entered. Only the loan changes: it is paid down, and once it is
+ * paid off the mortgage payment stops.
+ */
+export function projectYears(raw: PropertyInputs, years = 10): ProjectionYear[] {
+  const m = calculateMetrics(raw);
+  const price = nonNeg(raw.purchasePrice);
+  const schedule = amortizationSchedule(m.loanAmount, raw.interestRate, raw.loanTermYears);
+  const out: ProjectionYear[] = [];
+  let cumulative = 0;
+  for (let year = 1; year <= years; year++) {
+    const loanYear = schedule[year - 1];
+    const debtService = loanYear ? loanYear.principalPaid + loanYear.interestPaid : 0;
+    const loanBalance = loanYear ? loanYear.balance : 0;
+    const annualCashFlow = m.noi - debtService;
+    cumulative += annualCashFlow;
+    out.push({ year, annualCashFlow, cumulativeCashFlow: cumulative, loanBalance, equity: price - loanBalance });
+  }
+  return out;
 }
 
 // ---- Comparison --------------------------------------------------------------

@@ -1,12 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { PageError, PageNotFound } from "@/components/page-states";
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import { calculateMetrics, portfolioTotals } from "@/lib/finance";
 import { compactMoney, money, percent } from "@/lib/format";
 import { appHead } from "@/lib/head";
+import { deleteProperty } from "@/lib/properties.functions";
 import type { SavedProperty } from "@/lib/property-schema";
 import { propertiesQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -46,25 +51,37 @@ function Portfolio() {
 
   return (
     <div className="animate-rise">
-      <h1 className="text-3xl font-semibold">Portfolio</h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Totals for the properties you own. Properties you're still evaluating are listed separately and never counted.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold">Portfolio</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Totals for the properties you own. Properties you're still evaluating are listed separately and never counted.
+          </p>
+        </div>
+        <Button asChild className="bg-emerald text-emerald-foreground hover:bg-emerald/90">
+          <Link to="/analyzer" search={{ status: "owned" }}><Plus /> Add a property you own</Link>
+        </Button>
+      </div>
 
       {owned.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-border bg-card p-10 text-center">
           <h2 className="text-xl font-semibold">No owned properties yet</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-            When you buy a property, open its menu on the dashboard and choose "Mark as owned". It will show up here.
+            Add a property you already own with the button above. To move one you were evaluating, open its menu on
+            the dashboard and choose "Mark as owned".
           </p>
-          <Button asChild className="mt-6">
+          <Button asChild variant="outline" className="mt-6">
             <Link to="/dashboard">Go to dashboard</Link>
           </Button>
         </div>
       ) : (
         <>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Owned properties" value={String(totals.count)} hint={`Total value ${money(totals.totalValue)}`} />
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <Stat
+              label="Total portfolio value"
+              value={money(totals.totalValue)}
+              hint={`${totals.count} owned ${totals.count === 1 ? "property" : "properties"}`}
+            />
             <Stat label="Equity" value={money(totals.totalEquity)} hint={`Loans ${money(totals.totalDebt)} at purchase`} />
             <Stat
               label="Monthly cash flow"
@@ -72,6 +89,12 @@ function Portfolio() {
               hint={`${money(totals.annualCashFlow)} per year`}
               tone={totals.monthlyCashFlow >= 0 ? "pos" : "neg"}
             />
+            <Stat
+              label="Total annual expenses"
+              value={money(totals.annualExpenses)}
+              hint={`Running costs ${money(totals.annualOperatingExpenses)} · mortgage ${money(totals.annualDebtService)}`}
+            />
+            <Stat label="Combined monthly rent" value={money(totals.monthlyRent)} hint="Before vacancy" />
             <Stat label="Cash-on-cash return" value={percent(totals.cashOnCash)} hint={`Portfolio cap rate ${percent(totals.capRate)}`} />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -138,7 +161,7 @@ function PropertyTable({ title, note, items }: { title: string; note?: string; i
       </h2>
       {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
       <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card shadow-card">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">
               <th scope="col" className="p-4 font-medium">Property</th>
@@ -147,6 +170,7 @@ function PropertyTable({ title, note, items }: { title: string; note?: string; i
               <th scope="col" className="p-4 font-medium">Cash flow / mo</th>
               <th scope="col" className="p-4 font-medium">Cap rate</th>
               <th scope="col" className="p-4 font-medium">Cash-on-cash</th>
+              <th scope="col" aria-label="Actions" className="p-4" />
             </tr>
           </thead>
           <tbody>
@@ -166,6 +190,9 @@ function PropertyTable({ title, note, items }: { title: string; note?: string; i
                   </td>
                   <td className="tabular p-4">{percent(m.capRate)}</td>
                   <td className="tabular p-4">{percent(m.cashOnCash)}</td>
+                  <td className="p-2">
+                    <RowActions property={p} />
+                  </td>
                 </tr>
               );
             })}
@@ -173,5 +200,38 @@ function PropertyTable({ title, note, items }: { title: string; note?: string; i
         </table>
       </div>
     </section>
+  );
+}
+
+function RowActions({ property }: { property: SavedProperty }) {
+  const queryClient = useQueryClient();
+  const remove = useServerFn(deleteProperty);
+  const deleteMutation = useMutation({
+    mutationFn: () => remove({ data: { id: property.id } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["properties"] });
+      await queryClient.invalidateQueries({ queryKey: ["reports"] });
+      toast.success("Property removed");
+    },
+    onError: () => toast.error("Could not remove this property"),
+  });
+  return (
+    <div className="flex justify-end gap-1">
+      <Button asChild variant="ghost" size="icon" aria-label={`Edit ${property.name}`}>
+        <Link to="/analyzer" search={{ id: property.id }}><Pencil /></Link>
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Remove ${property.name}`}
+        className="text-destructive hover:text-destructive"
+        disabled={deleteMutation.isPending}
+        onClick={() => {
+          if (window.confirm(`Remove "${property.name}"? Its AI reports are deleted too. This cannot be undone.`)) deleteMutation.mutate();
+        }}
+      >
+        <Trash2 />
+      </Button>
+    </div>
   );
 }

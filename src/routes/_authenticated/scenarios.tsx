@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { useState } from "react";
 
 import { EmptyProperties } from "@/components/empty-properties";
@@ -13,11 +15,14 @@ import {
   calculateMetrics,
   NO_ADJUSTMENTS,
   SCENARIO_PRESETS,
+  type PropertyInputs,
   type PropertyMetrics,
   type ScenarioAdjustments,
 } from "@/lib/finance";
 import { money, percent } from "@/lib/format";
 import { appHead } from "@/lib/head";
+import { saveProperty } from "@/lib/properties.functions";
+import { savePropertySchema } from "@/lib/property-schema";
 import { propertiesQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +41,7 @@ export const Route = createFileRoute("/_authenticated/scenarios")({
 const sliders: { key: keyof ScenarioAdjustments; label: string; min: number; max: number; step: number; unit: string }[] = [
   { key: "rentChangePct", label: "Rent", min: -30, max: 30, step: 1, unit: "%" },
   { key: "priceChangePct", label: "Purchase price", min: -30, max: 30, step: 1, unit: "%" },
+  { key: "downPaymentDelta", label: "Down payment (share of price)", min: -20, max: 30, step: 1, unit: " pts" },
   { key: "interestRateDelta", label: "Interest rate", min: -3, max: 3, step: 0.25, unit: " pts" },
   { key: "vacancyDelta", label: "Vacancy", min: -10, max: 20, step: 1, unit: " pts" },
   { key: "expenseChangePct", label: "Tax, insurance, upkeep and HOA", min: -30, max: 50, step: 1, unit: "%" },
@@ -68,6 +74,16 @@ function Scenarios() {
   const navigate = Route.useNavigate();
   const [adj, setAdj] = useState<ScenarioAdjustments>(NO_ADJUSTMENTS);
   const property = properties.find((p) => p.id === id) ?? properties[0];
+  const queryClient = useQueryClient();
+  const save = useServerFn(saveProperty);
+  const saveMutation = useMutation({
+    mutationFn: (payload: ReturnType<typeof savePropertySchema.parse>) => save({ data: payload }),
+    onSuccess: async (saved) => {
+      await queryClient.invalidateQueries({ queryKey: ["properties"] });
+      toast.success(`Saved as "${saved.name}"`);
+    },
+    onError: () => toast.error("Could not save this scenario. Please try again."),
+  });
 
   if (!property) {
     return (
@@ -79,13 +95,35 @@ function Scenarios() {
   }
 
   const base = calculateMetrics(property.inputs);
-  const scenario = calculateMetrics(applyScenario(property.inputs, adj));
+  const scenarioInputs = applyScenario(property.inputs, adj);
+  const scenario = calculateMetrics(scenarioInputs);
+  const changed = Object.values(adj).some((v) => v !== 0);
+  const current = property;
+
+  function saveScenario() {
+    const rounded = {} as PropertyInputs;
+    for (const key of Object.keys(scenarioInputs) as (keyof PropertyInputs)[]) {
+      rounded[key] = Math.round(scenarioInputs[key] * 100) / 100;
+    }
+    const parsed = savePropertySchema.safeParse({
+      name: `${current.name.slice(0, 108)} (scenario)`,
+      address: current.address,
+      status: "evaluating",
+      inputs: rounded,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "This scenario cannot be saved");
+      return;
+    }
+    saveMutation.mutate(parsed.data);
+  }
 
   return (
     <div className="animate-rise">
       <h1 className="text-3xl font-semibold">Scenario analysis</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Test "what if" changes on a saved property. Nothing here changes the saved numbers.
+        Test "what if" changes on a saved property. Nothing here changes the saved numbers; saving a scenario adds it
+        as a separate property.
       </p>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -140,7 +178,8 @@ function Scenarios() {
           </div>
         </section>
 
-        <section className="overflow-x-auto rounded-xl border border-border bg-card shadow-card">
+        <section className="min-w-0 self-start rounded-xl border border-border bg-card shadow-card">
+          <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-sm">
             <thead>
               <tr className="border-b border-border text-left">
@@ -175,6 +214,17 @@ function Scenarios() {
               })}
             </tbody>
           </table>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4">
+            <p className="text-xs text-muted-foreground">
+              {changed
+                ? `Saves these numbers as a new property being evaluated. "${current.name}" stays as it is.`
+                : "Move a slider to build a scenario you can save."}
+            </p>
+            <Button onClick={saveScenario} disabled={!changed || saveMutation.isPending} variant="outline" size="sm">
+              {saveMutation.isPending ? "Saving…" : "Save scenario as new property"}
+            </Button>
+          </div>
         </section>
       </div>
     </div>
