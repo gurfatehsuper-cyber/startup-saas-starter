@@ -77,17 +77,36 @@ function PlanSection() {
   });
   const choose = useChoosePlan(billing.plan);
   const portal = useServerFn(getBillingPortalUrl);
+  // Browsers only allow a new tab during the click itself, so the tab is opened first and
+  // pointed at the billing page once its short-lived link arrives.
+  const [portalLink, setPortalLink] = useState<string | null>(null);
   const manage = useMutation({
-    mutationFn: () => portal(),
-    onSuccess: (result) => {
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
+    mutationFn: async (tab: Window | null) => {
+      try {
+        const result = await portal();
+        if (!result.ok) throw new Error(result.error);
+        if (tab && !tab.closed) {
+          tab.location.replace(result.url);
+          return null;
+        }
+        return result.url;
+      } catch (error) {
+        tab?.close();
+        throw error;
       }
-      window.open(result.url, "_blank", "noopener");
     },
-    onError: () => toast.error("Could not open billing. Please try again."),
+    onSuccess: (blockedUrl) => setPortalLink(blockedUrl),
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Could not open billing. Please try again.",
+      ),
   });
+  function openBilling() {
+    setPortalLink(null);
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    manage.mutate(tab);
+  }
   const paid = billing.plan !== "free";
 
   return (
@@ -160,9 +179,23 @@ function PlanSection() {
 
       {paid && (
         <div className="mt-5">
-          <Button variant="outline" disabled={manage.isPending} onClick={() => manage.mutate()}>
+          <Button variant="outline" disabled={manage.isPending} onClick={openBilling}>
             {manage.isPending ? "Opening…" : "Manage billing"}
           </Button>
+          {portalLink && (
+            <p role="status" className="mt-3 rounded-lg bg-emerald-soft px-3 py-2 text-sm">
+              Your browser blocked the new tab.{" "}
+              <a
+                href={portalLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium underline"
+                onClick={() => setPortalLink(null)}
+              >
+                Open your billing page
+              </a>
+            </p>
+          )}
           <p className="mt-2 text-xs text-muted-foreground">
             Cancel, change your card or download invoices. If you cancel, you keep your plan until
             the paid period ends.
