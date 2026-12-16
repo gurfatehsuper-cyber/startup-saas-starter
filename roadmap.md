@@ -13,3 +13,9 @@
 - [ ] Stripe subscriptions for Pro ($19) and Premium ($39)
 - [ ] Free and paid plan limits enforced on the server (needs the owner's numbers for "limited" analyses and saved properties)
 - [ ] Subscription management in Account Settings
+
+## Pre-publish checks (asked by owner)
+- [ ] Main features work: calculator, saved properties, dashboard (AI reports are Stage 2, not built yet)
+- [ ] Signed-out visitors and other users cannot reach someone's properties or account
+- [ ] Database row-level security enabled and correct
+- [ ] No private keys exposed in the browser
