@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useSession } from "@/hooks/use-session";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
+import { isStrongPassword, passwordRequirements, PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
 
 type Mode = "signin" | "signup" | "forgot";
 
@@ -58,6 +59,10 @@ function AuthPage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (mode === "signup" && !isStrongPassword(password)) {
+      toast.error("Please meet all password requirements before creating your account.");
+      return;
+    }
     setBusy(true);
     setNotice(null);
     try {
@@ -176,14 +181,29 @@ function AuthPage() {
                   id="password"
                   type="password"
                   required
-                  minLength={8}
+                  minLength={mode === "signup" ? PASSWORD_MIN_LENGTH : 8}
+                  aria-describedby={mode === "signup" ? "password-requirements" : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 />
+                {mode === "signup" && (
+                  <div id="password-requirements" className="mt-1 text-xs">
+                    <p className="font-medium text-foreground">Your password must include:</p>
+                    <ul className="mt-2 grid gap-1.5" aria-label="Password requirements">
+                      {passwordRequirements(password).map((requirement) => (
+                        <li key={requirement.label} className={requirement.met ? "text-emerald" : "text-muted-foreground"}>
+                          <span aria-hidden="true" className="mr-2">{requirement.met ? "✓" : "○"}</span>
+                          <span className="sr-only">{requirement.met ? "Met: " : "Not met: "}</span>
+                          {requirement.label}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
-            <Button type="submit" disabled={busy} className="h-10">
+            <Button type="submit" disabled={busy || (mode === "signup" && !isStrongPassword(password))} className="h-10">
               {busy ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}
             </Button>
           </form>

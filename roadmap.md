@@ -10,6 +10,7 @@
 - [ ] Portfolio page for owned properties
 
 ## Stage 3 — Commercial launch
+- [ ] Match hosted password length and character settings to signup rules (owner must set these in More → Users → Settings → Sign in methods → Email).
 - [ ] Stripe subscriptions for Pro ($19) and Premium ($39)
 - [ ] Free and paid plan limits enforced on the server (needs the owner's numbers for "limited" analyses and saved properties)
 - [ ] Subscription management in Account Settings

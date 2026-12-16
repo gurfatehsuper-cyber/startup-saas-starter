@@ -36,3 +36,4 @@ use the editor.
 - Property and profile reads/writes go through `requireSupabaseAuth` server functions in `src/lib/*.functions.ts` with zod schemas from `src/lib/property-schema.ts`. Why: validation and plan limits are enforced on the server.
 - Signed-in pages live under `src/routes/_authenticated/`; its `route.tsx` holds the app shell and navigation.
 - Colors, fonts and shadows are tokens in `src/styles.css` (navy, emerald); the Google sign-in button is the only place with hard-coded brand colors.
+- Signup password feedback and validation use `src/lib/password-policy.ts`, tested in `src/test/password-policy.test.ts`; do not apply new-password rules to existing-user sign-in. Why: one policy avoids inconsistent checks and preserves access for existing accounts.
