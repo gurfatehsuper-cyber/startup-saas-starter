@@ -58,13 +58,13 @@ const features = [
     icon: Sparkles,
     title: "AI investment reports",
     body: "Plain-language strengths, weaknesses and risks, based only on the numbers you entered.",
-    soon: true,
+    soon: false,
   },
   {
     icon: GitCompareArrows,
     title: "Side-by-side comparison",
     body: "Line up several properties and spot the stronger deal at a glance.",
-    soon: true,
+    soon: false,
   },
   {
     icon: ShieldCheck,
@@ -85,7 +85,7 @@ const plans = [
     name: "Free",
     price: 0,
     blurb: "Everything you need to run the numbers.",
-    items: ["Limited property analyses", "Basic investment calculator", "Basic financial metrics", "Limited saved properties"],
+    items: ["Limited property analyses", "Basic investment calculator", "Basic financial metrics", "1 saved property"],
     available: true,
     featured: false,
   },
@@ -94,7 +94,7 @@ const plans = [
     price: 19,
     blurb: "For investors actively comparing deals.",
     items: ["Expanded property analyses", "Unlimited saved properties", "AI investment reports", "Property comparisons", "Scenario analysis"],
-    available: false,
+    available: true,
     featured: true,
   },
   {
@@ -102,7 +102,7 @@ const plans = [
     price: 39,
     blurb: "For growing portfolios.",
     items: ["Everything in Pro", "Advanced AI investment assistant", "Portfolio analytics", "Exportable investment reports", "Advanced financial modeling"],
-    available: false,
+    available: true,
     featured: false,
   },
 ];
@@ -217,7 +217,7 @@ function Landing() {
           <div className="mx-auto max-w-6xl px-5">
             <h2 className="text-3xl font-semibold sm:text-4xl">Simple pricing.</h2>
             <p className="mt-3 max-w-xl text-muted-foreground">
-              Start free today. Paid plans are on the way.
+              Start free. Upgrade from your account settings whenever you need more, and cancel any time.
             </p>
             <div className="mt-12 grid gap-5 lg:grid-cols-3">
               {plans.map((p) => (
@@ -244,7 +244,11 @@ function Landing() {
                   </ul>
                   {p.available ? (
                     <Button asChild className="mt-8 bg-emerald text-emerald-foreground hover:bg-emerald/90">
-                      <Link to="/auth" search={{ mode: "signup" }}>Get started free</Link>
+                      {p.price === 0 ? (
+                        <Link to="/auth" search={{ mode: "signup" }}>Get started free</Link>
+                      ) : (
+                        <Link to="/settings">Choose {p.name}</Link>
+                      )}
                     </Button>
                   ) : (
                     <Button disabled variant={p.featured ? "secondary" : "outline"} className="mt-8">

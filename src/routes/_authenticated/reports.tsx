@@ -6,6 +6,7 @@ import { Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyProperties } from "@/components/empty-properties";
+import { PlanGate } from "@/components/plan-gate";
 import { PageError, PageNotFound } from "@/components/page-states";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -29,8 +30,16 @@ export const Route = createFileRoute("/_authenticated/reports")({
     ]),
   errorComponent: PageError,
   notFoundComponent: PageNotFound,
-  component: Reports,
+  component: GatedReports,
 });
+
+function GatedReports() {
+  return (
+    <PlanGate feature="aiReports">
+      <Reports />
+    </PlanGate>
+  );
+}
 
 function Reports() {
   const queryClient = useQueryClient();

@@ -11,10 +11,13 @@
 
 ## Stage 3 — Commercial launch
 - [ ] Match hosted password length and character settings to signup rules (owner must set these in More → Users → Settings → Sign in methods → Email).
-- [ ] Paddle subscriptions for Pro ($19) and Premium ($39) — recommended; waiting on the owner to confirm Paddle before the account is created
-- [ ] Limit AI reports, comparison and scenarios to Pro, and portfolio analytics to Premium (open to every signed-in user until then, owner's choice)
-- [ ] Plan rules are written and tested in `src/lib/plans.ts` (Free saves 1 property, owner's choice) but not switched on: enforce them in server functions once checkout exists, so nobody is locked out with no way to upgrade
-- [ ] Subscription management in Account Settings
+- [x] Paddle subscriptions for Pro ($19) and Premium ($39): test checkout opens from Account Settings
+- [x] Plan limits switched on: Free saves 1 property; AI reports, comparison and scenarios need Pro; portfolio needs Premium
+- [x] Subscription management in Account Settings (switch plan, manage billing)
+- [ ] Owner to complete a test purchase in the preview (card 4242 4242 4242 4242) — the checkout form cannot be filled in automatically, so paying, switching plan, cancelling and the billing page are untested end to end
+- [ ] Terms, Refund Policy and Privacy pages, required before live payments — waiting on the owner's legal business name (or own name)
+- [ ] Owner to verify identity in the Payments tab and then set up payouts there
+- [ ] Premium is advertised with an advanced AI assistant, exportable reports and advanced financial modeling, none of which exist — owner to decide: build them or remove them from the pricing list before launch
 
 ## Phase 2 checklist (owner's list, checked 16 Dec 2026)
 - [x] AI reports: buy/pass assessment, risks, metric explanations, 10-year projection, saved, incomplete properties handled

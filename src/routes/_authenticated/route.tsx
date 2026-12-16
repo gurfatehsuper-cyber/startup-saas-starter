@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Briefcase, Calculator, GitCompareArrows, LayoutDashboard, LogOut, Settings, SlidersHorizontal, Sparkles } from "lucide-react";
 
 import { Logo } from "@/components/logo";
+import { PaymentTestModeBanner } from "@/components/payment-test-banner";
 import { supabase } from "@/integrations/supabase/client";
 
 // Client-only gate: the session lives in the browser, so the server cannot check it.
@@ -69,6 +70,7 @@ function AppShell() {
       </aside>
 
       <div className="min-w-0">
+        <PaymentTestModeBanner />
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-sidebar px-4 text-sidebar-foreground lg:hidden">
           <Link to="/dashboard"><Logo /></Link>
           <button type="button" onClick={() => void signOut()} aria-label="Sign out" className="rounded-md p-2 text-sidebar-foreground/80">

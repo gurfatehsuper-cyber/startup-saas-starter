@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -8,8 +8,12 @@ import { PageError, PageNotFound } from "@/components/page-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useChoosePlan } from "@/hooks/use-choose-plan";
+import { getBillingPortalUrl } from "@/lib/billing.functions";
+import { FREE_SAVED_PROPERTY_LIMIT, PAID_PLANS, PLAN_LABEL, PLAN_MONTHLY_PRICE, PLANS, type Plan } from "@/lib/plans";
 import { updateProfile } from "@/lib/profile.functions";
-import { profileQuery } from "@/lib/queries";
+import { billingQuery, profileQuery } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -23,11 +27,114 @@ export const Route = createFileRoute("/_authenticated/settings")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(profileQuery),
+  validateSearch: (s: Record<string, unknown>): { checkout?: "success" } =>
+    s["checkout"] === "success" ? { checkout: "success" } : {},
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(profileQuery),
+      context.queryClient.ensureQueryData(billingQuery),
+    ]),
   errorComponent: PageError,
   notFoundComponent: PageNotFound,
   component: SettingsPage,
 });
+
+const PLAN_INCLUDES: Record<Plan, string[]> = {
+  free: ["Investment calculator and metrics", `${FREE_SAVED_PROPERTY_LIMIT} saved property`],
+  pro: ["Unlimited saved properties", "AI investment reports", "Property comparison", "Scenario analysis"],
+  premium: ["Everything in Pro", "Portfolio analytics"],
+};
+
+const longDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+function PlanSection() {
+  const { checkout } = Route.useSearch();
+  const { data: loaded } = useSuspenseQuery(billingQuery);
+  // After paying, the plan switches once the payment service confirms it, so keep checking briefly.
+  const confirming = checkout === "success" && loaded.plan === "free";
+  const { data: billing = loaded } = useQuery({ ...billingQuery, refetchInterval: confirming ? 2000 : false });
+  const choose = useChoosePlan(billing.plan);
+  const portal = useServerFn(getBillingPortalUrl);
+  const manage = useMutation({
+    mutationFn: () => portal(),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      window.open(result.url, "_blank", "noopener");
+    },
+    onError: () => toast.error("Could not open billing. Please try again."),
+  });
+  const paid = billing.plan !== "free";
+
+  return (
+    <section className="mt-5 rounded-xl border border-border bg-card p-6 shadow-card" aria-labelledby="plan-heading">
+      <h2 id="plan-heading" className="text-sm font-semibold">Plan</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        You're on the <span className="font-medium text-foreground">{PLAN_LABEL[billing.plan]}</span> plan.
+        {paid && billing.periodEnd && (
+          <> {billing.endsAtPeriodEnd ? "It ends on" : "It renews on"} {longDate(billing.periodEnd)}.</>
+        )}
+      </p>
+      {confirming && (
+        <p role="status" className="mt-3 rounded-lg bg-emerald-soft px-3 py-2 text-sm">
+          Thanks! We're confirming your payment. This usually takes a few seconds.
+        </p>
+      )}
+      {billing.pastDue && (
+        <p role="alert" className="mt-3 rounded-lg border border-destructive/40 px-3 py-2 text-sm">
+          Your last payment didn't go through. Update your card under Manage billing to keep your plan.
+        </p>
+      )}
+
+      <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+        {PLANS.map((plan) => {
+          const current = plan === billing.plan;
+          const paidPlan = PAID_PLANS.find((p) => p === plan);
+          return (
+            <li
+              key={plan}
+              className={cn("flex flex-col rounded-lg border p-4", current ? "border-emerald bg-emerald-soft/40" : "border-border")}
+            >
+              <p className="text-sm font-semibold">{PLAN_LABEL[plan]}</p>
+              <p className="tabular mt-1 text-sm text-muted-foreground">${PLAN_MONTHLY_PRICE[plan]}/month</p>
+              <ul className="mt-3 flex-1 space-y-1 text-xs text-muted-foreground">
+                {PLAN_INCLUDES[plan].map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              {current ? (
+                <p className="mt-4 text-xs font-medium text-emerald">Current plan</p>
+              ) : paidPlan && !billing.endsAtPeriodEnd ? (
+                <Button
+                  size="sm"
+                  className="mt-4"
+                  disabled={choose.isPending}
+                  onClick={() => choose.mutate(paidPlan)}
+                >
+                  {paid ? "Switch to" : "Upgrade to"} {PLAN_LABEL[plan]}
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      {paid && (
+        <div className="mt-5">
+          <Button variant="outline" disabled={manage.isPending} onClick={() => manage.mutate()}>
+            {manage.isPending ? "Opening…" : "Manage billing"}
+          </Button>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Cancel, change your card or download invoices. If you cancel, you keep your plan until the paid period ends.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
 
 function SettingsPage() {
   const { data: profile } = useSuspenseQuery(profileQuery);
@@ -50,11 +157,11 @@ function SettingsPage() {
   }
 
   return (
-    <div className="animate-rise max-w-xl">
+    <div className="animate-rise max-w-3xl">
       <h1 className="text-3xl font-semibold">Account Settings</h1>
       <p className="mt-1 text-sm text-muted-foreground">Manage your profile.</p>
 
-      <form onSubmit={onSubmit} className="mt-8 grid gap-4 rounded-xl border border-border bg-card p-6 shadow-card">
+      <form onSubmit={onSubmit} className="mt-8 grid max-w-xl gap-4 rounded-xl border border-border bg-card p-6 shadow-card">
         <h2 className="text-sm font-semibold">Profile</h2>
         <div className="grid gap-1.5">
           <Label htmlFor="display-name">Name</Label>
@@ -71,12 +178,7 @@ function SettingsPage() {
         </div>
       </form>
 
-      <section className="mt-5 rounded-xl border border-border bg-card p-6 shadow-card">
-        <h2 className="text-sm font-semibold">Plan</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          You're on the <span className="font-medium text-foreground">Free</span> plan. Paid plans are coming soon.
-        </p>
-      </section>
+      <PlanSection />
     </div>
   );
 }

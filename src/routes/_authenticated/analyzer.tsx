@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 
+import { PROPERTY_LIMIT_MESSAGE } from "@/lib/plans";
+
 import { PageError, PageNotFound } from "@/components/page-states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,7 +144,15 @@ function Analyzer({ initial, startAs }: { initial?: SavedProperty; startAs?: Pro
       toast.success(initial ? "Changes saved" : "Property saved");
       if (!initial) await navigate({ to: ".", search: { id: saved.id }, replace: true });
     },
-    onError: () => toast.error("Could not save this property. Please try again."),
+    onError: (error) => {
+      if (error.message === PROPERTY_LIMIT_MESSAGE) {
+        toast.error(PROPERTY_LIMIT_MESSAGE, {
+          action: { label: "See plans", onClick: () => void navigate({ to: "/settings" }) },
+        });
+        return;
+      }
+      toast.error("Could not save this property. Please try again.");
+    },
   });
 
   function onSave() {

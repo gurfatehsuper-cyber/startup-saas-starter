@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { featureBlock } from "./billing.server";
 import { rowToProperty } from "./property-row";
 import { propertyInputsSchema } from "./property-schema";
 import { reportBlockers } from "./report-facts";
@@ -47,6 +48,9 @@ export const generateReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ propertyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }): Promise<GenerateReportResult> => {
+    const blocked = await featureBlock(context.supabase, context.userId, "aiReports");
+    if (blocked) return { ok: false, error: blocked };
+
     const { data: row, error } = await context.supabase
       .from("properties")
       .select("*")

@@ -3,6 +3,8 @@ import { notFound } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { getUserPlan } from "./billing.server";
+import { canSaveAnotherProperty, PROPERTY_LIMIT_MESSAGE } from "./plans";
 import { rowToProperty as toDto } from "./property-row";
 import {
   propertyStatusSchema,
@@ -66,6 +68,18 @@ export const saveProperty = createServerFn({ method: "POST" })
       monthly_hoa: i.monthlyHoa,
       closing_costs: i.closingCosts,
     };
+    if (!data.id) {
+      // Editing is always allowed; only a new property counts against the plan.
+      const [plan, { count, error: countError }] = await Promise.all([
+        getUserPlan(context.supabase, context.userId),
+        context.supabase.from("properties").select("id", { count: "exact", head: true }),
+      ]);
+      if (countError || count === null) {
+        console.error("saveProperty: count", countError);
+        throw new Error("Could not save this property");
+      }
+      if (!canSaveAnotherProperty(plan, count)) throw new Error(PROPERTY_LIMIT_MESSAGE);
+    }
     const query = data.id
       ? context.supabase.from("properties").update(values).eq("id", data.id).select("*").maybeSingle()
       : context.supabase

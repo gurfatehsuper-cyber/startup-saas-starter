@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { z } from "zod";
 
 import { EmptyProperties } from "@/components/empty-properties";
+import { PlanGate } from "@/components/plan-gate";
 import { PageError, PageNotFound } from "@/components/page-states";
 import { Checkbox } from "@/components/ui/checkbox";
 import { bestIndex, calculateMetrics, type PropertyInputs, type PropertyMetrics } from "@/lib/finance";
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/compare")({
   loader: ({ context }) => context.queryClient.ensureQueryData(propertiesQuery),
   errorComponent: PageError,
   notFoundComponent: PageNotFound,
-  component: Compare,
+  component: GatedCompare,
 });
 
 interface Row {
@@ -44,6 +45,14 @@ const rows: Row[] = [
   { label: "First-year ROI", value: (_, m) => m.roi, format: percent, better: "high" },
   { label: "Break-even occupancy", value: (_, m) => m.breakEvenOccupancy, format: percent, better: "low" },
 ];
+
+function GatedCompare() {
+  return (
+    <PlanGate feature="comparison">
+      <Compare />
+    </PlanGate>
+  );
+}
 
 function Compare() {
   const { data: properties } = useSuspenseQuery(propertiesQuery);

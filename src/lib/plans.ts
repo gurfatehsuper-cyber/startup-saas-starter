@@ -39,3 +39,49 @@ export function canSaveAnotherProperty(plan: Plan, savedCount: number): boolean 
   const limit = savedPropertyLimit(plan);
   return limit === null || savedCount < limit;
 }
+
+/** Shown when a Free account tries to save more than its limit. */
+export const PROPERTY_LIMIT_MESSAGE =
+  "The Free plan saves 1 property. Upgrade to Pro to save as many as you like.";
+
+export function upgradeMessage(feature: Feature): string {
+  return `This is part of the ${PLAN_LABEL[requiredPlan(feature)]} plan. Upgrade to use it.`;
+}
+
+/** Catalog ids of the paid plans; the same in test and live. */
+export const PAID_PLANS = ["pro", "premium"] as const;
+export type PaidPlan = (typeof PAID_PLANS)[number];
+export const PLAN_PRODUCT_ID: Record<PaidPlan, string> = { pro: "pro_plan", premium: "premium_plan" };
+export const PLAN_PRICE_ID: Record<PaidPlan, string> = { pro: "pro_monthly", premium: "premium_monthly" };
+
+export interface SubscriptionSnapshot {
+  productId: string;
+  status: string;
+  /** ISO date the paid period ends; null when the provider gave none. */
+  currentPeriodEnd: string | null;
+}
+
+/**
+ * The plan a subscription grants right now. A failed renewal keeps access while
+ * the payment is retried; a cancelled plan keeps access until the paid period ends.
+ */
+export function planFromSubscription(sub: SubscriptionSnapshot | null, now: Date): Plan {
+  if (!sub) return "free";
+  const plan = PAID_PLANS.find((p) => PLAN_PRODUCT_ID[p] === sub.productId);
+  if (!plan) return "free";
+  const end = sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd).getTime() : null;
+  const inPeriod = end !== null && end > now.getTime();
+  if (sub.status === "canceled") return inPeriod ? plan : "free";
+  if (sub.status === "active" || sub.status === "trialing" || sub.status === "past_due") {
+    return end === null || inPeriod ? plan : "free";
+  }
+  return "free";
+}
+
+/** The best plan across all of a user's subscriptions. */
+export function highestPlan(subs: SubscriptionSnapshot[], now: Date): Plan {
+  return subs.reduce<Plan>((best, sub) => {
+    const plan = planFromSubscription(sub, now);
+    return rank(plan) > rank(best) ? plan : best;
+  }, "free");
+}

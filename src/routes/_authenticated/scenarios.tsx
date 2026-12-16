@@ -2,9 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+
+import { PROPERTY_LIMIT_MESSAGE } from "@/lib/plans";
 import { useState } from "react";
 
 import { EmptyProperties } from "@/components/empty-properties";
+import { PlanGate } from "@/components/plan-gate";
 import { PageError, PageNotFound } from "@/components/page-states";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -35,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/scenarios")({
   loader: ({ context }) => context.queryClient.ensureQueryData(propertiesQuery),
   errorComponent: PageError,
   notFoundComponent: PageNotFound,
-  component: Scenarios,
+  component: GatedScenarios,
 });
 
 const sliders: { key: keyof ScenarioAdjustments; label: string; min: number; max: number; step: number; unit: string }[] = [
@@ -68,6 +71,14 @@ const rows: Row[] = [
   { label: "Break-even occupancy", value: (m) => m.breakEvenOccupancy, kind: "percent", higherIsBetter: false },
 ];
 
+function GatedScenarios() {
+  return (
+    <PlanGate feature="scenarios">
+      <Scenarios />
+    </PlanGate>
+  );
+}
+
 function Scenarios() {
   const { data: properties } = useSuspenseQuery(propertiesQuery);
   const { id } = Route.useSearch();
@@ -82,7 +93,8 @@ function Scenarios() {
       await queryClient.invalidateQueries({ queryKey: ["properties"] });
       toast.success(`Saved as "${saved.name}"`);
     },
-    onError: () => toast.error("Could not save this scenario. Please try again."),
+    onError: (error) =>
+      toast.error(error.message === PROPERTY_LIMIT_MESSAGE ? PROPERTY_LIMIT_MESSAGE : "Could not save this scenario. Please try again."),
   });
 
   if (!property) {

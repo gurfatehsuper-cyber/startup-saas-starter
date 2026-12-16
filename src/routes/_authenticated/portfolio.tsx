@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
+import { PlanGate } from "@/components/plan-gate";
 import { PageError, PageNotFound } from "@/components/page-states";
 import { toast } from "sonner";
 
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/portfolio")({
   loader: ({ context }) => context.queryClient.ensureQueryData(propertiesQuery),
   errorComponent: PageError,
   notFoundComponent: PageNotFound,
-  component: Portfolio,
+  component: GatedPortfolio,
 });
 
 const colors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
@@ -35,6 +36,14 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
       </p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
+  );
+}
+
+function GatedPortfolio() {
+  return (
+    <PlanGate feature="portfolio">
+      <Portfolio />
+    </PlanGate>
   );
 }
 

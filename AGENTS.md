@@ -45,3 +45,5 @@ use the editor.
 - Report fields added after launch are optional in `reportContentSchema` and required in `writtenReportSchema`. Why: older saved reports must keep opening.
 - Never put an `sr-only` element inside a horizontally scrolling table; label the cell with `aria-label`. Why: the absolutely positioned element widens the whole page on phones.
 - What each plan allows lives in `src/lib/plans.ts`, tested in `src/test/plans.test.ts`; server functions enforce it and pages only read it to explain a lock. Why: limits must not be bypassable from the browser or drift between pages.
+- Payments use Paddle through `src/lib/paddle.server.ts`; the test/live environment comes from `getPaddleEnvironment` in `src/lib/paddle-env.ts`, never from a value the browser sends. Why: a visitor must not unlock a plan with a test subscription.
+- The `subscriptions` table is written only by the signed webhook at `src/routes/api/public/payments/webhook.ts`; a user's plan is derived from it by `highestPlan` in `plans.ts` via `src/lib/billing.server.ts`. Why: a plan cannot be granted from the browser.
