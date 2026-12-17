@@ -29,6 +29,13 @@
       "when": 1797444403812,
       "tag": "0003_create_assistant_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797465965375,
+      "tag": "0004_owner_complimentary_access",
+      "breakpoints": true
     }
   ]
 }

@@ -2,13 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { currentSubscription, loadSubscriptions } from "./billing.server";
+import { currentSubscription, hasOwnerAccess, loadSubscriptions } from "./billing.server";
 import { getPaddleEnvironment } from "./paddle-env";
 import { getPaddleClient, resolvePriceId } from "./paddle.server";
 import { PAID_PLANS, PLAN_PRICE_ID, PLAN_PRODUCT_ID, type Plan } from "./plans";
 
 export interface Billing {
   plan: Plan;
+  ownerAccess: boolean;
   /** True when a failed renewal is being retried. */
   pastDue: boolean;
   /** True when the plan ends at periodEnd instead of renewing. */
@@ -19,11 +20,15 @@ export interface Billing {
 export const getBilling = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<Billing> => {
+    if (await hasOwnerAccess(context.supabase, context.userId)) {
+      return { plan: "premium", ownerAccess: true, pastDue: false, endsAtPeriodEnd: false, periodEnd: null };
+    }
     const sub = currentSubscription(await loadSubscriptions(context.supabase, context.userId));
-    if (!sub) return { plan: "free", pastDue: false, endsAtPeriodEnd: false, periodEnd: null };
+    if (!sub) return { plan: "free", ownerAccess: false, pastDue: false, endsAtPeriodEnd: false, periodEnd: null };
     const plan = PAID_PLANS.find((p) => PLAN_PRODUCT_ID[p] === sub.product_id) ?? "free";
     return {
       plan,
+      ownerAccess: false,
       pastDue: sub.status === "past_due",
       endsAtPeriodEnd: sub.status === "canceled" || sub.cancel_at_period_end,
       periodEnd: sub.current_period_end,
@@ -36,7 +41,10 @@ const planInput = (d: unknown) => z.object({ plan: z.enum(PAID_PLANS) }).parse(d
 export const getCheckoutPrice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(planInput)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    if (await hasOwnerAccess(context.supabase, context.userId)) {
+      return { ok: false as const, error: "Your owner account already has all Premium tools free." };
+    }
     try {
       return { ok: true as const, priceId: await resolvePriceId(getPaddleEnvironment(), PLAN_PRICE_ID[data.plan]) };
     } catch (error) {
@@ -50,6 +58,9 @@ export const changePlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(planInput)
   .handler(async ({ data, context }) => {
+    if (await hasOwnerAccess(context.supabase, context.userId)) {
+      return { ok: false as const, error: "Your owner account already has all Premium tools free." };
+    }
     const sub = currentSubscription(await loadSubscriptions(context.supabase, context.userId));
     if (!sub || sub.status === "canceled") {
       return { ok: false as const, error: "You don't have a subscription to change." };

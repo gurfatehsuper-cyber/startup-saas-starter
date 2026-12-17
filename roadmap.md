@@ -29,3 +29,7 @@
 - [x] General: links, no console errors, phone layout, loading and error messages, no exposed keys
 - [ ] Sign in as a second account and confirm it sees none of the owner's data (owner declined the temporary test account; policies in the database are owner-only)
 - [ ] Deleting a whole account is not built (properties and reports can be deleted) — owner to decide if wanted before launch
+
+## Owner account access
+- [ ] Grant the confirmed owner account complimentary Premium tools without changing subscriptions or customer privacy.
+- [ ] Verify owner access and ordinary-account restrictions.

@@ -127,6 +127,11 @@ function PlanSection() {
           </>
         )}
       </p>
+      {billing.ownerAccess && (
+        <p role="status" className="mt-3 rounded-lg bg-emerald-soft px-3 py-2 text-sm">
+          Owner access — all Premium tools are free. No subscription is required.
+        </p>
+      )}
       {confirming && (
         <p role="status" className="mt-3 rounded-lg bg-emerald-soft px-3 py-2 text-sm">
           Thanks! We're confirming your payment. This usually takes a few seconds.
@@ -162,7 +167,7 @@ function PlanSection() {
               </ul>
               {current ? (
                 <p className="mt-4 text-xs font-medium text-emerald">Current plan</p>
-              ) : paidPlan && !billing.endsAtPeriodEnd ? (
+              ) : paidPlan && !billing.endsAtPeriodEnd && !billing.ownerAccess ? (
                 <Button
                   size="sm"
                   className="mt-4"
@@ -177,7 +182,7 @@ function PlanSection() {
         })}
       </ul>
 
-      {paid && (
+      {paid && !billing.ownerAccess && (
         <div className="mt-5">
           <Button variant="outline" disabled={manage.isPending} onClick={openBilling}>
             {manage.isPending ? "Opening…" : "Manage billing"}

@@ -30,8 +30,21 @@ export async function loadSubscriptions(supabase: SupabaseClient<Database>, user
 }
 
 export async function getUserPlan(supabase: SupabaseClient<Database>, userId: string): Promise<Plan> {
+  if (await hasOwnerAccess(supabase, userId)) return "premium";
   const rows = await loadSubscriptions(supabase, userId);
   return highestPlan(rows.map(snapshot), new Date());
+}
+
+/** Read with the caller's authenticated client; roles cannot be assigned by app users. */
+export async function hasOwnerAccess(supabase: SupabaseClient<Database>, userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "owner")
+    .maybeSingle();
+  if (error) throw new Error("Could not check your account access");
+  return data?.role === "owner";
 }
 
 /** The subscription that currently grants the plan, if any. */
