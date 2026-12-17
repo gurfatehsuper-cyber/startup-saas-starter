@@ -31,5 +31,5 @@
 - [ ] Deleting a whole account is not built (properties and reports can be deleted) — owner to decide if wanted before launch
 
 ## Owner account access
-- [ ] Grant the confirmed owner account complimentary Premium tools without changing subscriptions or customer privacy.
-- [ ] Verify owner access and ordinary-account restrictions.
+- [x] Grant the confirmed owner account complimentary Premium tools without changing subscriptions or customer privacy.
+- [x] Verify owner access across settings and advanced pages; all 65 tests pass, including ordinary-account restrictions.
